@@ -1,0 +1,160 @@
+# Plan: Widget Container Design Guide
+
+> Status: **planned** — not started.
+> Related: [01-widget-shell.md](./01-widget-shell.md). Build this first: the shell's
+> drag handle, focus state and actions all live in the container.
+
+## Goal
+
+One container that every widget is rendered in, so all widgets look the same
+no matter who wrote them:
+
+- **Blue topbar** — title, widget actions, drag handle.
+- **Borderless** — no `borderStyle`; separation comes from background colours and gaps.
+- **Gray body background.**
+- **White as the primary colour** for components inside the container (text, primary buttons, focus, selection).
+
+## Anatomy
+
+```
+ ┌─ topbar (blue, 1 row) ─────────────────────────────────────┐
+ │ ⠿ Pomodoro · Focus 12:31                        ⏵  ⚙  ×   │
+ ├─ body (gray, padding 1×2) ─────────────────────────────────┤
+ │                                                            │
+ │   white text, white primary components                     │
+ │                                                            │
+ └────────────────────────────────────────────────────────────┘
+   (1 empty row of shell background between widgets)
+```
+
+(The lines above only show regions; the real container draws **no borders**.)
+
+| Part | Spec |
+|---|---|
+| Topbar | Height 1 row, `paddingX={1}`, background `container.topbar`. Left: drag grip `⠿` + title (bold). Right: action icons, separated by 2 spaces. |
+| Body | Background `container.body`, `paddingX={2}`, `paddingY={1}`. |
+| Gap between widgets | 1 row, shell background showing through. |
+| Corners/borders | None. Do not use `borderStyle` or `title` on boxes inside widgets either; nest sections with `container.surface`. |
+
+## Colour tokens
+
+Pure RGB (`0,0,255` blue, `0.5` gray) is too harsh and white on mid-gray is hard
+to read. Proposed values (true-colour terminals):
+
+| Token | Hex | Use |
+|---|---|---|
+| `shell.background` | `#1E1F22` | Behind widgets, tab bar background |
+| `container.topbar` | `#2F6FDB` | Topbar of a widget |
+| `container.topbarFocused` | `#4A8BFF` | Topbar of the focused widget |
+| `container.topbarText` | `#FFFFFF` | Title and topbar icons |
+| `container.body` | `#3A3C42` | Widget body (the "gray") |
+| `container.surface` | `#2C2E33` | Inset areas inside a body: editor, lists, inputs |
+| `primary` | `#FFFFFF` | Primary text, primary button background, focus/selection |
+| `onPrimary` | `#2C2E33` | Text on a white button/selection |
+| `text.muted` | `#B5B8BF` | Secondary text, hints, placeholders |
+| `text.disabled` | `#7C7F86` | Disabled controls |
+| `danger` | `#E5484D` | Destructive actions (delete, stop) |
+| `success` | `#46A758` | Running / done states |
+| `dragIndicator` | `#FFFFFF` | Drop line during drag and drop |
+
+Contrast check (WCAG, should stay ≥ 4.5:1 for text): white on `#3A3C42` ≈ 11:1,
+white on `#2F6FDB` ≈ 4.8:1, `#B5B8BF` on `#3A3C42` ≈ 5.6:1. Re-check if values change.
+
+Accent colours (`danger`, `success`) are for **state only**, never decoration.
+White stays the one primary colour.
+
+Store them in `src/ui/tokens.ts` replacing `src/color.ts`:
+
+```ts
+export const TOKENS = {
+  shell: { background: RGBA.fromHex("#1E1F22") },
+  container: {
+    topbar: RGBA.fromHex("#2F6FDB"),
+    topbarFocused: RGBA.fromHex("#4A8BFF"),
+    topbarText: RGBA.fromHex("#FFFFFF"),
+    body: RGBA.fromHex("#3A3C42"),
+    surface: RGBA.fromHex("#2C2E33"),
+  },
+  primary: RGBA.fromHex("#FFFFFF"),
+  onPrimary: RGBA.fromHex("#2C2E33"),
+  text: { muted: RGBA.fromHex("#B5B8BF"), disabled: RGBA.fromHex("#7C7F86") },
+  danger: RGBA.fromHex("#E5484D"),
+  success: RGBA.fromHex("#46A758"),
+} as const;
+```
+
+Widgets use tokens only — no `RGBA.fromInts` inside `src/widgets/`.
+
+## States
+
+| State | Topbar | Body |
+|---|---|---|
+| Default | `container.topbar` | `container.body` |
+| Hover (mouse over topbar) | `container.topbarFocused`, grip shown | unchanged |
+| Focused | `container.topbarFocused`, title gets a `●` marker before it | unchanged |
+| Dragging (source) | unchanged | text switches to `text.disabled` (dimmed) |
+| Drop target | — | 1-row `dragIndicator` line above/below |
+| Error (widget crashed) | `danger` | message in white + "Reload" button |
+| Loading | normal | `text.muted` "Loading…" centred |
+
+The focus marker matters because colour alone is not enough on terminals with few colours.
+
+## Components inside the container (white primary)
+
+| Component | Default | Hover / focus | Pressed / active | Disabled |
+|---|---|---|---|---|
+| Primary button | bg `primary`, text `onPrimary` | bg `text.muted` | bg `primary`, text bold | bg `surface`, text `text.disabled` |
+| Secondary button | bg `surface`, text `primary` | bg `primary`, text `onPrimary` | — | text `text.disabled` |
+| Danger button | bg `surface`, text `danger` | bg `danger`, text `primary` | — | — |
+| Text input / editor | bg `surface`, text `primary`, cursor `primary` | — | selection bg `primary`, text `onPrimary` | — |
+| List item (explorer) | text `primary` | bg `surface` | selected: bg `primary`, text `onPrimary` | — |
+| Big display (timer) | `primary` | — | — | paused: `text.muted` |
+
+Buttons are 1 row tall with 1 space padding each side: `[ Play ]` style
+without brackets. Use **at most one primary button** per row; others are secondary.
+
+Mapping today's UI:
+
+- Play/Stop/Reset (gray with green/red/blue hover) → Play = primary; Stop, Reset = secondary. Colour only on state (`success` while running).
+- `DARK_GRAY` inner boxes + rounded borders → body + `surface` blocks, no borders.
+- Box `title=" Editor "` / `" Explorer "` → small `text.muted` labels inside the body, or tabs in the widget topbar.
+- Full-screen black modal → shell-level overlay, dialog uses a container (blue topbar with the dialog title, gray body).
+
+## Topbar actions
+
+- Icons are single-width characters, `container.topbarText`, hover = `onPrimary` on `primary`.
+- Order from right: `×` close (always last), `⚙` settings, then widget-specific actions.
+- Max 4 actions; extra actions go into a `⋯` menu.
+- Title truncates with `…` before actions shrink.
+
+## Typography & spacing
+
+- Terminal only has one font: hierarchy comes from **bold**, colour (`primary` vs `text.muted`) and `ascii-font` for hero numbers.
+- Spacing unit = 1 cell. Body padding 1 row / 2 columns; gap between controls 1; between sections 1 row.
+
+## Small terminals
+
+- Below 6 rows of available body: hide the body, show only the topbar (collapsed); click/enter expands.
+- Topbar always visible so the widget can still be found, moved and closed.
+- Container width < 30 columns: hide action icons except `×` and `⋯`.
+
+## Low-colour terminals
+
+If the terminal lacks true colour, fall back to the 16-colour palette: topbar =
+ANSI blue, body = ANSI bright black, primary = ANSI white. The focused marker `●`
+keeps focus visible.
+
+## Deliverables
+
+1. `src/ui/tokens.ts` with the tokens above (replaces `src/color.ts`).
+2. `src/ui/WidgetContainer.tsx` — props: `title`, `actions`, `focused`, `dragging`, `state`, `children`; exposes topbar mouse events for the shell's drag handling.
+3. Update `Button` to `variant: "primary" | "secondary" | "danger"` instead of free colour props.
+4. Restyle Pomodoro and Drafts using the container and tokens (no borders).
+5. A `playground` screen (`bun run playground` already exists in `package.json`) showing every state and component for visual review.
+6. Screenshots in `docs/` of the new look, updated README.
+
+## Done when
+
+- No `borderStyle` and no raw colour values inside widget code.
+- Both current views render inside `WidgetContainer` with blue topbar, gray body, white primary controls.
+- All states in the table above are visible in the playground.
