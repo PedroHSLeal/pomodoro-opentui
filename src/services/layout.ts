@@ -1,19 +1,16 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { POMODORO_FOLDER_PATH } from "./app-configs";
+import { APP_FOLDER_PATH } from "./app-configs";
 import { CliError } from "../models/error";
 import { isPresetName, PRESETS } from "../layout/presets";
 
-export const POMODORO_LAYOUT_PATH = path.join(
-  POMODORO_FOLDER_PATH,
-  "layout.json",
-);
+export const LAYOUT_PATH = path.join(APP_FOLDER_PATH, "layout.json");
 
 /**
  * Returns the raw (unvalidated) layout to use, in priority order:
  * 1. `--layout <preset|path>`
- * 2. ~/.config/pomodoro/layout.json
+ * 2. ~/.config/weeggi/layout.json
  * 3. the "default" preset
  */
 export async function loadLayout(flag: string | undefined): Promise<unknown> {
@@ -22,8 +19,8 @@ export async function loadLayout(flag: string | undefined): Promise<unknown> {
     return readLayoutFile(path.resolve(flag));
   }
 
-  if (await fs.exists(POMODORO_LAYOUT_PATH)) {
-    return readLayoutFile(POMODORO_LAYOUT_PATH);
+  if (await fs.exists(LAYOUT_PATH)) {
+    return readLayoutFile(LAYOUT_PATH);
   }
 
   return PRESETS.default;

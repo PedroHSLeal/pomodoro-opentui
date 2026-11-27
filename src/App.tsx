@@ -1,5 +1,4 @@
 import { Suspense, useMemo } from "react";
-import { DraftsProvider } from "./context/draftsContext";
 import { FocusProvider } from "./context/focusContext";
 import { useConsoleOverlay } from "./hooks/useConsoleOverlay";
 import { LayoutRenderer } from "./layout/LayoutRenderer";
@@ -17,19 +16,17 @@ export function App({ layout }: Props) {
 
   return (
     <Suspense>
-      <DraftsProvider>
-        <FocusProvider widgetIds={widgetIds}>
-          <box
-            backgroundColor={PALETTE.BLACK}
-            flexDirection="column"
-            alignItems="stretch"
-            flexGrow={1}
-            padding={1}
-          >
-            <LayoutRenderer node={layout} />
-          </box>
-        </FocusProvider>
-      </DraftsProvider>
+      <FocusProvider widgetIds={widgetIds}>
+        <box
+          backgroundColor={PALETTE.BLACK}
+          flexDirection="column"
+          alignItems="stretch"
+          flexGrow={1}
+          padding={1}
+        >
+          <LayoutRenderer node={layout} />
+        </box>
+      </FocusProvider>
     </Suspense>
   );
 }

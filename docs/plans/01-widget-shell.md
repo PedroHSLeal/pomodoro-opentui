@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phase 0 done (widgets, focus, per-widget size).
+> Status: **in progress** — phases 0–1 done (widgets, focus, per-widget size; rename, migration, per-widget drafts).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -238,9 +238,13 @@ Rule: shell navigation uses `Alt`, widget arrangement uses `Ctrl`.
 On first run as `weeggi`, if `~/.config/weeggi` does not exist and
 `~/.config/pomodoro` does:
 
-1. Move `~/.config/pomodoro` to `~/.config/weeggi`.
-2. Move the old `drafts/` into the first drafts widget's folder (`widgets/drafts/<id>/`).
-3. Write the `version` marker so it never runs again, and print a one-line notice.
+1. Move `~/.config/pomodoro` to `~/.config/weeggi` (before anything reads the folder, `-e` included).
+2. Once the layout is loaded, move the old `drafts/` into the first drafts widget's folder (`widgets/drafts/<id>/`). If the layout has no drafts widget, wait for a run that has one. A file whose name already exists in the widget folder stays in `drafts/`.
+3. Print a one-line notice for each step that ran (before the renderer starts, so it stays visible after exit).
+
+No marker file is needed: step 1 only runs while `~/.config/weeggi` does not exist, and step 2 only while `drafts/` exists.
+
+Until phase 3 makes ids random and persisted, ids are still generated from the position when a layout omits them. The presets use fixed ids (`w_timer`, `w_drafts`), and the README tells users to give drafts widgets an `id` in hand-written layouts.
 
 ## Exporting drafts
 

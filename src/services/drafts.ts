@@ -1,27 +1,23 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import { POMODORO_FOLDER_PATH } from "./app-configs";
+import {
+  DRAFTS_WIDGETS_PATH,
+  LEGACY_DRAFTS_PATH,
+  widgetFolderPath,
+} from "./app-configs";
 import { CliError } from "../models/error";
 
-export const POMODORO_DRAFTS_FOLDER_PATH = path.join(
-  POMODORO_FOLDER_PATH,
-  "drafts",
-);
-
-export function draftService() {
-  async function createDraftsFolder() {
-    await fs.mkdir(POMODORO_DRAFTS_FOLDER_PATH, { recursive: true });
-  }
+/** File I/O for the drafts of one drafts widget, stored in its own folder. */
+export function draftService(widgetId: string) {
+  const folder = widgetFolderPath("drafts", widgetId);
 
   async function getDraftsFiles() {
-    const list = [];
+    const list: string[] = [];
 
-    await createDraftsFolder();
+    await fs.mkdir(folder, { recursive: true });
 
-    for await (const element of fs.glob("*", {
-      cwd: POMODORO_DRAFTS_FOLDER_PATH,
-    })) {
+    for await (const element of fs.glob("*", { cwd: folder })) {
       if (element.includes(".")) list.push(element);
     }
 
@@ -29,39 +25,90 @@ export function draftService() {
   }
 
   async function writeDraft(fileName: string, content: string) {
-    const filePath = path.join(POMODORO_DRAFTS_FOLDER_PATH, fileName);
-    await fs.writeFile(filePath, content, { encoding: "utf8" });
+    await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(path.join(folder, fileName), content, {
+      encoding: "utf8",
+    });
   }
 
   async function readDraft(fileName: string) {
-    const filePath = path.join(POMODORO_DRAFTS_FOLDER_PATH, fileName);
-    return await fs.readFile(filePath, { encoding: "utf8" });
+    return await fs.readFile(path.join(folder, fileName), { encoding: "utf8" });
   }
 
   async function deleteDraft(fileName: string) {
-    const filePath = path.join(POMODORO_DRAFTS_FOLDER_PATH, fileName);
-    await fs.rm(filePath);
+    await fs.rm(path.join(folder, fileName));
   }
 
-  async function copyDraft(fileName: string, destination: string) {
-    const sourcePath = path.join(
-      POMODORO_DRAFTS_FOLDER_PATH,
-      fileName.replace("/", "").replace("\\", ""),
+  return { getDraftsFiles, writeDraft, readDraft, deleteDraft };
+}
+
+const SAFE_NAME = /^(?!\.{1,2}$)[\w.\- ]+$/;
+
+/**
+ * `weeggi -e <file>` or `weeggi -e <widgetId>/<file>`: copies a draft into
+ * `destination`. A bare name is searched in every drafts widget's folder (and
+ * the not-yet-migrated legacy folder); an ambiguous name is an error that
+ * lists the qualified names to use instead.
+ */
+export async function exportDraft(query: string, destination: string) {
+  const parts = query.split(/[\\/]/);
+  if (parts.length > 2 || !parts.every((p) => SAFE_NAME.test(p))) {
+    throw new CliError(
+      `invalid draft '${query}': use <file> or <widget id>/<file>`,
     );
-    const exists = await fs.exists(sourcePath);
-
-    if (!exists) throw new CliError(`the draft '${fileName}' does not exist`);
-
-    const filePath = path.join(POMODORO_DRAFTS_FOLDER_PATH, fileName);
-    await fs.copyFile(filePath, path.join(destination, fileName));
   }
 
-  return {
-    createDraftsFolder,
-    getDraftsFiles,
-    writeDraft,
-    readDraft,
-    deleteDraft,
-    copyDraft,
-  };
+  const fileName = parts.at(-1)!;
+  const widgetId = parts.length === 2 ? parts[0] : undefined;
+
+  const candidates = widgetId
+    ? [{ label: widgetId, folder: widgetFolderPath("drafts", widgetId) }]
+    : await draftFolders();
+
+  const matches = [];
+  for (const candidate of candidates) {
+    if (await fs.exists(path.join(candidate.folder, fileName))) {
+      matches.push(candidate);
+    }
+  }
+
+  if (matches.length === 0) {
+    throw new CliError(`the draft '${query}' does not exist`);
+  }
+  if (matches.length > 1) {
+    const found = matches.map((m) => m.label).join(", ");
+    throw new CliError(
+      `the draft '${fileName}' exists in more than one drafts widget (${found}); use -e ${matches[0]!.label}/${fileName}`,
+    );
+  }
+
+  await fs.copyFile(
+    path.join(matches[0]!.folder, fileName),
+    path.join(destination, fileName),
+  );
+}
+
+async function draftFolders() {
+  const folders: { label: string; folder: string }[] = [];
+
+  if (await fs.exists(DRAFTS_WIDGETS_PATH)) {
+    const entries = await fs.readdir(DRAFTS_WIDGETS_PATH, {
+      withFileTypes: true,
+    });
+    for (const entry of entries) {
+      if (entry.isDirectory()) {
+        folders.push({
+          label: entry.name,
+          folder: path.join(DRAFTS_WIDGETS_PATH, entry.name),
+        });
+      }
+    }
+  }
+
+  if (await fs.exists(LEGACY_DRAFTS_PATH)) {
+    // Listed last so the ambiguity hint always suggests a real widget id.
+    folders.push({ label: "old drafts folder", folder: LEGACY_DRAFTS_PATH });
+  }
+
+  return folders;
 }

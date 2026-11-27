@@ -9,7 +9,11 @@ import { CliError } from "./models/error";
 let renderer: CliRenderer;
 
 try {
-  const { layout } = await args();
+  const { layout, notices } = await args();
+
+  // Printed before the renderer takes over the screen, so they stay visible
+  // in the terminal after weeggi exits.
+  for (const notice of notices) console.error(`weeggi: ${notice}`);
 
   renderer = await createCliRenderer({
     exitOnCtrlC: true,

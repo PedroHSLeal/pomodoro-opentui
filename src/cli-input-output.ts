@@ -1,8 +1,10 @@
 import { parseArgs } from "util";
 import { type PomodoroConfig } from "./models/countdown";
-import { draftService } from "./services/drafts";
+import { exportDraft } from "./services/drafts";
 import { loadLayout } from "./services/layout";
 import { parseLayout, validatePomodoro } from "./layout/parse";
+import { findWidget } from "./layout/types";
+import { migrateConfigFolder, migrateLegacyDrafts } from "./migrate";
 
 export type CliInput = {
   pomodoro: string;
@@ -14,10 +16,14 @@ export type CliInput = {
 
 export async function args() {
   const cliArgs = parseCliArgs();
+  const notices: string[] = [];
+
+  // Must run before anything reads ~/.config/weeggi (layout, drafts).
+  const moved = await migrateConfigFolder();
+  if (moved) notices.push(moved);
 
   if (cliArgs.export) {
-    const { copyDraft } = draftService();
-    await copyDraft(cliArgs.export, process.cwd());
+    await exportDraft(cliArgs.export, process.cwd());
     process.exit();
   }
 
@@ -25,7 +31,12 @@ export async function args() {
   const timerDefaults = parsePomodoro(cliArgs);
   const layout = parseLayout(await loadLayout(cliArgs.layout), timerDefaults);
 
-  return { layout };
+  const movedDrafts = await migrateLegacyDrafts(
+    findWidget(layout, "drafts")?.id,
+  );
+  if (movedDrafts) notices.push(movedDrafts);
+
+  return { layout, notices };
 }
 
 function parseCliArgs() {

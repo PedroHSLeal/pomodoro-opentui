@@ -11,8 +11,8 @@ import {
 import { draftService } from "../services/drafts";
 
 /**
- * Shared list of draft files + file I/O. Which draft is open is NOT stored
- * here: every drafts widget keeps its own active file.
+ * Draft files of ONE drafts widget + their file I/O. Each drafts widget
+ * renders its own provider, scoped to its folder (widgets/drafts/<id>/).
  */
 type DraftsState = {
   files: string[];
@@ -52,8 +52,14 @@ type DraftsContext = {
 
 const DraftsContext = createContext<DraftsContext | null>(null);
 
-export function DraftsProvider({ children }: { children: ReactNode }) {
-  const draftsService = useRef(draftService()).current;
+export function DraftsProvider({
+  widgetId,
+  children,
+}: {
+  widgetId: string;
+  children: ReactNode;
+}) {
+  const draftsService = useRef(draftService(widgetId)).current;
 
   const [state, dispatch] = useReducer(reducer, {
     files: [],

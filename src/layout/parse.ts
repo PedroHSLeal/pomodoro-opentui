@@ -140,6 +140,12 @@ function parseId(
   ids: Set<string>,
 ): string {
   const id = optionalString(raw, `${path}.id`) ?? autoId;
+  // Ids name per-widget data folders, so they must be safe as a folder name.
+  if (!/^[\w-]+(\.[\w-]+)*$/.test(id)) {
+    throw new CliError(
+      `${path}.id may only contain letters, digits, "_", "-" and inner dots, got "${id}"`,
+    );
+  }
   if (ids.has(id)) {
     throw new CliError(`${path}.id "${id}" is used by more than one node`);
   }

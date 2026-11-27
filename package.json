@@ -1,12 +1,12 @@
 {
-  "name": "pomodoro-opentui",
+  "name": "weeggi",
   "type": "module",
   "main": "src/index.tsx",
   "version": "1.0.0",
   "scripts": {
     "dev": "bun --watch src/index.tsx",
     "start": "bun src/index.tsx",
-    "compile": "bun build --compile src/index.tsx --outfile pomodoro-tui",
+    "compile": "bun build --compile src/index.tsx --outfile weeggi",
     "playground": "bun --watch playground/index.tsx",
     "format": "bunx prettier --write src/**/*.{ts,tsx}",
     "prepare": "husky"

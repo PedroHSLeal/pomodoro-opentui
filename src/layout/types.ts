@@ -41,6 +41,23 @@ export function isSplitNode(node: LayoutNode): node is SplitNode {
   return "split" in node;
 }
 
+/** First widget of the given type, in tree order. */
+export function findWidget<K extends WidgetType>(
+  node: LayoutNode,
+  type: K,
+): Extract<WidgetNode, { widget: K }> | undefined {
+  if (!isSplitNode(node)) {
+    return node.widget === type
+      ? (node as Extract<WidgetNode, { widget: K }>)
+      : undefined;
+  }
+  for (const child of node.children) {
+    const found = findWidget(child, type);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 /** Widget ids in tree order (used to cycle focus). */
 export function collectWidgetIds(node: LayoutNode): string[] {
   return isSplitNode(node)

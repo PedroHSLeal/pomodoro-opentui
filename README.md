@@ -1,8 +1,8 @@
-# Pomodoro CLI
+# weeggi
 
-A simple terminal-based Pomodoro timer with a built-in text editor for keeping notes and drafts—all in one place.
+A terminal app made of widgets: Pomodoro timers and text editors for notes and drafts, all in one place. (Formerly *Pomodoro CLI*.)
 
-![Pomodoro CLI showcase](./docs/pomodoro-tui-showcase--full.mp4)
+![weeggi showcase](./docs/pomodoro-tui-showcase--full.mp4)
 
 ## Features
 
@@ -16,23 +16,25 @@ A simple terminal-based Pomodoro timer with a built-in text editor for keeping n
 
 ## How It Works
 
-The first time you run Pomodoro CLI, it creates the following directory for storing your drafts:
+weeggi stores everything under:
 
 ```text
-$HOME/.config/pomodoro/
+$HOME/.config/weeggi/
 ```
+
+If you used the app before the rename, the first run moves `~/.config/pomodoro/` there and puts your old drafts into the first drafts widget, and prints a short notice when it does.
 
 The interface is made of independent **widgets**:
 
 1. **Timer** (`timer`) — An optional title, the current session, and controls to start, pause, and reset it.
 2. **Drafts** (`drafts`) — A simple text editor plus an explorer listing your saved drafts.
 
-You can put as many widgets as you want on the screen (see [Layout](#layout)). Each one has its own state: every timer runs its own countdown, and every drafts widget has its own open draft.
+You can put as many widgets as you want on the screen (see [Layout](#layout)). Each one has its own state: every timer runs its own countdown, and every drafts widget has its own drafts.
 
 Start the application by running:
 
 ```bash
-pomodoro
+weeggi
 ```
 
 ## Timer Configuration
@@ -51,13 +53,13 @@ After the configured number of Pomodoro sessions, a long break replaces the next
 You can customize these values with command-line options. They are the defaults for every timer in the layout; a timer can override them in its `props` (see [Layout](#layout)).
 
 ```bash
-pomodoro --pomodoro 10 --short-break 3 --long-break 6 --interval 7
+weeggi --pomodoro 10 --short-break 3 --long-break 6 --interval 7
 ```
 
 Short-form options are also available:
 
 ```bash
-pomodoro -p 10 -s 3 -l 6 -i 7
+weeggi -p 10 -s 3 -l 6 -i 7
 ```
 
 ### Available Options
@@ -68,7 +70,7 @@ pomodoro -p 10 -s 3 -l 6 -i 7
 | `-s` | `--short-break` | Short-break duration in minutes |
 | `-l` | `--long-break` | Long-break duration in minutes |
 | `-i` | `--interval` | Number of Pomodoros before a long break |
-| `-e` | `--export` | Copy an existing draft to the current working directory and exit |
+| `-e` | `--export` | Copy a draft (`<file>` or `<widget id>/<file>`) to the current working directory and exit |
 | | `--layout` | Layout preset (`default`, `timer`, `drafts`) or path to a layout JSON file |
 
 ## Layout
@@ -78,7 +80,7 @@ The screen is described by a layout tree: **splits** divide the space into a row
 The layout is chosen in this order:
 
 1. `--layout <preset or file>`
-2. `~/.config/pomodoro/layout.json`, if it exists
+2. `~/.config/weeggi/layout.json`, if it exists
 3. The `default` preset (a timer above a drafts widget)
 
 Presets:
@@ -89,7 +91,7 @@ Presets:
 | `timer` | Only a timer |
 | `drafts` | Only a drafts widget |
 
-Example `~/.config/pomodoro/layout.json` with two timers side by side above two drafts widgets:
+Example `~/.config/weeggi/layout.json` with two timers side by side above two drafts widgets:
 
 ```json
 {
@@ -106,8 +108,8 @@ Example `~/.config/pomodoro/layout.json` with two timers side by side above two 
     {
       "split": "row",
       "children": [
-        { "widget": "drafts", "size": "60%", "props": { "file": "notes.md" } },
-        { "widget": "drafts" }
+        { "id": "notes", "widget": "drafts", "size": "60%", "props": { "file": "notes.md" } },
+        { "id": "scratch", "widget": "drafts" }
       ]
     }
   ]
@@ -123,7 +125,7 @@ Node fields:
 | `widget` | widget | `"timer"` or `"drafts"` |
 | `props` | widget | Widget options (below) |
 | `size` | any | Cells (`15`) or a percentage (`"60%"`) along the parent's direction. Nodes without a size share the remaining space |
-| `id` | any | Optional unique id. Generated from the position when omitted |
+| `id` | any | Optional unique id (letters, digits, `_`, `-`, inner dots). Generated from the position when omitted. **Give drafts widgets an id**: their drafts are stored in a folder named after it, so a generated id changes when you rearrange the layout |
 
 Widget props:
 
@@ -135,7 +137,7 @@ Widget props:
 
 A full timer (title, countdown and buttons) needs 15 rows. Invalid layouts are reported with the path of the wrong field, e.g. `$.children[0].props.pomodoro must be a positive integer, got -1`.
 
-The draft list is shared by all drafts widgets. If the same draft is open in two widgets, the last one to save wins; the editors are not kept in sync.
+Each drafts widget has its own drafts, stored in `~/.config/weeggi/widgets/drafts/<id>/`. The presets use the id `w_drafts`, so `default` and `drafts` show the same drafts.
 
 ## Keyboard
 
@@ -149,23 +151,21 @@ Widgets react to the keyboard only while they are **active** (highlighted border
 
 ## Exporting Drafts
 
-Drafts are stored under `~/.config/pomodoro/drafts/`. The `--export` (short: `-e`) flag copies one of those drafts into the directory where the command was executed, then exits without launching the timer.
-
-Pass the bare filename of an existing draft:
+The `--export` (short: `-e`) flag copies a draft into the directory where the command was executed, then exits without opening the app.
 
 ```bash
-pomodoro --export notes.md
-# or
-pomodoro -e notes.md
+weeggi --export notes.md
+# or, to pick the drafts widget explicitly
+weeggi -e w_drafts/notes.md
 ```
 
-This copies `~/.config/pomodoro/drafts/notes.md` to `./notes.md` in the current working directory, overwriting any existing file with the same name.
+A bare filename is searched in every drafts widget's folder:
 
-Behavior notes:
+- Found in one widget: it is copied to `./notes.md`, overwriting any existing file with the same name.
+- Found in several: nothing is copied, and the error lists the widget ids, e.g. `the draft 'notes.md' exists in more than one drafts widget (w_drafts, notes); use -e w_drafts/notes.md`.
+- Not found: the command returns an error.
 
-- Only bare filenames are accepted (`notes.md`, not `sub/notes.md`).
-- If the draft does not exist, the command returns an error. 
-- If a file with the same name already exists in the current directory, it is overwritten.
+Only `<file>` and `<widget id>/<file>` are accepted (no other paths).
 
 ## Compact Mode
 
@@ -186,18 +186,16 @@ bun install
 bun run compile
 ```
 
-The compiled executable will be generated as `pomodoro.exe`.
+The compiled executable will be generated as `weeggi.exe` on Windows (`weeggi` elsewhere).
 
 Run it from your terminal:
 
 ```bash
-./pomodoro.exe
+./weeggi.exe
 ```
 
 You can optionally add the executable to your system's `PATH` so it can be launched from anywhere with:
 
 ```bash
-pomodoro
+weeggi
 ```
-
-

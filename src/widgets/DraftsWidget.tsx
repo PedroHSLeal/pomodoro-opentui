@@ -8,7 +8,7 @@ import { DraftExplorer } from "../components/DraftExplorer";
 import { NewDraftModal } from "../components/modals/NewDraft";
 import { DeleteDraftModal } from "../components/modals/DeleteDraft";
 import { Show } from "../components/Show";
-import { useDrafts } from "../context/draftsContext";
+import { DraftsProvider, useDrafts } from "../context/draftsContext";
 import { useIsActiveWidget } from "../context/focusContext";
 import { useDebounce } from "../hooks/useDebounce";
 import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
@@ -29,8 +29,19 @@ type Props = {
   props: DraftsProps;
 };
 
-/** Editor + explorer pair. Each instance has its own open draft. */
+/**
+ * Editor + explorer pair. Each instance owns its drafts: its own folder
+ * (widgets/drafts/<id>/), file list and open draft.
+ */
 export function DraftsWidget({ id, props }: Props) {
+  return (
+    <DraftsProvider widgetId={id}>
+      <DraftsWidgetBody id={id} props={props} />
+    </DraftsProvider>
+  );
+}
+
+function DraftsWidgetBody({ id, props }: Props) {
   const drafts = useDrafts();
   const isActive = useIsActiveWidget(id);
   const { hidden } = useWidgetBreakpoints(BREAKPOINTS);
@@ -41,7 +52,6 @@ export function DraftsWidget({ id, props }: Props) {
 
   const editorRef = useRef<DraftEditorHandle>(null);
   const isSaving = useRef(false);
-  const prevFiles = useRef<string[]>([]);
 
   const openFile = useCallback(
     async (file: string) => {
@@ -55,19 +65,6 @@ export function DraftsWidget({ id, props }: Props) {
   useEffect(() => {
     if (props.file) openFile(props.file);
   }, []);
-
-  // If another widget deleted the draft open here, close it.
-  useEffect(() => {
-    if (
-      activeFile &&
-      prevFiles.current.includes(activeFile) &&
-      !drafts.files.includes(activeFile)
-    ) {
-      setActiveFile(undefined);
-      setLoaded({ text: "" });
-    }
-    prevFiles.current = drafts.files;
-  }, [drafts.files, activeFile]);
 
   const saveDraft = useDebounce(() => {
     if (activeFile && editorRef.current && !isSaving.current) {
