@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import {
+  APP_FOLDER_PATH,
   DRAFTS_WIDGETS_PATH,
   LEGACY_DRAFTS_PATH,
   widgetFolderPath,
@@ -76,7 +77,12 @@ export async function exportDraft(query: string, destination: string) {
     throw new CliError(`the draft '${query}' does not exist`);
   }
   if (matches.length > 1) {
-    const found = matches.map((m) => m.label).join(", ");
+    const tabs = await widgetTabNames();
+    const found = matches
+      .map((m) =>
+        tabs.has(m.label) ? `${m.label} (${tabs.get(m.label)} tab)` : m.label,
+      )
+      .join(", ");
     throw new CliError(
       `the draft '${fileName}' exists in more than one drafts widget (${found}); use -e ${matches[0]!.label}/${fileName}`,
     );
@@ -86,6 +92,29 @@ export async function exportDraft(query: string, destination: string) {
     path.join(matches[0]!.folder, fileName),
     path.join(destination, fileName),
   );
+}
+
+/**
+ * Widget id → tab name, read from layout.json without validating it (only
+ * used to make the ambiguity message friendlier).
+ */
+async function widgetTabNames(): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  try {
+    const layout = JSON.parse(
+      await fs.readFile(path.join(APP_FOLDER_PATH, "layout.json"), "utf-8"),
+    );
+    for (const tab of layout.tabs ?? []) {
+      for (const widget of tab.widgets ?? []) {
+        if (typeof widget.id === "string" && typeof tab.name === "string") {
+          names.set(widget.id, tab.name);
+        }
+      }
+    }
+  } catch {
+    // No or unreadable layout: plain ids.
+  }
+  return names;
 }
 
 async function draftFolders() {

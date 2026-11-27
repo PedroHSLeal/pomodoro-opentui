@@ -8,7 +8,7 @@ import { DraftExplorer } from "./DraftExplorer";
 import { NewDraftModal } from "./NewDraftModal";
 import { DeleteDraftModal } from "./DeleteDraftModal";
 import { DraftsProvider, useDrafts } from "./draftsContext";
-import { Show } from "../../ui/Show";
+import { useShellModal } from "../../ui/modalHost";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useWidgetBreakpoints } from "../../hooks/useWidgetBreakpoints";
 import { useWidgetTopbar } from "../../ui/WidgetContainer";
@@ -19,8 +19,6 @@ export type DraftsSettings = {
   /** Draft opened when the widget starts; updated when another one is opened. */
   file?: string;
 };
-
-type ModalState = { type: "new" } | { type: "delete"; name: string };
 
 /**
  * Content widths: below `noExplorer` only the editor is shown (hidden, not
@@ -51,7 +49,7 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
     settings.file,
   );
   const [loaded, setLoaded] = useState<LoadedDraft | null>(null);
-  const [modal, setModal] = useState<ModalState | null>(null);
+  const modal = useShellModal();
 
   const editorRef = useRef<DraftEditorHandle>(null);
   const isSaving = useRef(false);
@@ -85,23 +83,37 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
     }
   }, 150);
 
-  const handleCreate = async (name: string) => {
-    await drafts.writeDraft(name, "");
-    selectFile(name);
-    setLoaded({ text: "" });
-    setModal(null);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (modal?.type !== "delete") return;
-    await drafts.deleteDraft(modal.name);
-    selectFile(undefined);
-    setLoaded({ text: "" });
-    setModal(null);
-  };
+  // Dialogs are shown above the whole shell; while one is open this widget
+  // is not focused, so the editor gives up the keyboard.
+  const openNew = () =>
+    modal.show(
+      <NewDraftModal
+        defaultName={`${Date.now()}.md`}
+        onCancel={modal.close}
+        onSubmit={async (name) => {
+          modal.close();
+          await drafts.writeDraft(name, "");
+          selectFile(name);
+          setLoaded({ text: "" });
+        }}
+      />,
+    );
 
   const openDelete = () => {
-    if (activeFile) setModal({ type: "delete", name: activeFile });
+    const name = activeFile;
+    if (!name) return;
+    modal.show(
+      <DeleteDraftModal
+        name={name}
+        onCancel={modal.close}
+        onConfirm={async () => {
+          modal.close();
+          await drafts.deleteDraft(name);
+          selectFile(undefined);
+          setLoaded({ text: "" });
+        }}
+      />,
+    );
   };
 
   useWidgetTopbar(activeFile ? `Drafts · ${activeFile}` : "Drafts");
@@ -117,7 +129,7 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
           <DraftEditor
             ref={editorRef}
             loaded={loaded}
-            focused={isFocused && modal === null}
+            focused={isFocused}
             onEditorChange={saveDraft}
           />
         </box>
@@ -127,25 +139,11 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
             activeFile={activeFile}
             compact={compact}
             onSelect={openFile}
-            onNew={() => setModal({ type: "new" })}
+            onNew={openNew}
             onDelete={openDelete}
           />
         </box>
       </box>
-      <Show when={modal?.type === "new"}>
-        <NewDraftModal
-          defaultName={`${Date.now()}.md`}
-          onSubmit={handleCreate}
-          onCancel={() => setModal(null)}
-        />
-      </Show>
-      <Show when={modal?.type === "delete"}>
-        <DeleteDraftModal
-          name={modal?.type === "delete" ? modal.name : ""}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setModal(null)}
-        />
-      </Show>
     </box>
   );
 }

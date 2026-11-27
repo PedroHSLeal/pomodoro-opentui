@@ -1,13 +1,17 @@
-import { useCallback, useMemo, useState } from "react";
-import type { BoxRenderable } from "@opentui/core";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import type { BoxRenderable, KeyEvent } from "@opentui/core";
+import { useKeyboard } from "@opentui/react";
 import { FocusProvider } from "../context/focusContext";
+import { ModalHostProvider, useShellModal } from "../ui/modalHost";
 import { TOKENS } from "../ui/tokens";
 import type { RawSettings } from "../widgets/types";
 import { columnsFor, type Columns } from "./grid/breakpoints";
 import { readingOrder, type Placement } from "./grid/engine";
 import { resolveLayout } from "./layout/resolve";
-import { useLayout } from "./layout/store";
+import { newTab, useLayout } from "./layout/store";
 import type { LayoutFile, Tab } from "./layout/types";
+import { RenameTabDialog } from "./dialogs/RenameTabDialog";
+import { TabBar } from "./TabBar";
 import { displayPlacements, frameOf, TabGrid } from "./TabGrid";
 import { WidgetSlot } from "./WidgetSlot";
 
@@ -44,9 +48,24 @@ export function useGridGeometry(
 }
 
 /**
- * weeggi's shell: the active tab's dashboard grid (all tabs stay mounted).
+ * weeggi's shell: the tab bar above the active tab's dashboard grid. All
+ * tabs stay mounted, so hidden timers keep running.
  */
 export function Shell() {
+  return (
+    <ModalHostProvider>
+      {(host, dialog) => <ShellFrame suspended={host.isOpen} dialog={dialog} />}
+    </ModalHostProvider>
+  );
+}
+
+function ShellFrame({
+  suspended,
+  dialog,
+}: {
+  suspended: boolean;
+  dialog: ReactNode;
+}) {
   const { layout } = useLayout();
   const [areaWidth, setAreaWidth] = useState(0);
   const geometry = useGridGeometry(layout, areaWidth);
@@ -59,18 +78,19 @@ export function Shell() {
   );
 
   return (
-    <FocusProvider tabId={activeTab.id} order={order}>
+    <FocusProvider tabId={activeTab.id} order={order} suspended={suspended}>
       <box
         flexDirection="column"
         flexGrow={1}
-        paddingTop={1}
-        paddingLeft={1}
         backgroundColor={TOKENS.shell.background}
       >
+        <ShellTabBar activeTab={activeTab} suspended={suspended} />
         <box
           flexDirection="column"
           flexGrow={1}
           flexShrink={1}
+          marginTop={1}
+          marginLeft={1}
           onSizeChange={function (this: BoxRenderable) {
             setAreaWidth(this.width);
           }}
@@ -81,22 +101,102 @@ export function Shell() {
                 key={tab.id}
                 tab={tab}
                 visible={tab.id === activeTab.id}
+                suspended={suspended}
                 geometry={geometry}
               />
             ))}
         </box>
+        {dialog}
       </box>
     </FocusProvider>
+  );
+}
+
+/** Alt+1..9 / Alt+[ / Alt+] (also Ctrl+PgUp / Ctrl+PgDn) and Ctrl+T. */
+function tabKey(key: KeyEvent): "prev" | "next" | "new" | number | null {
+  if (key.ctrl && !key.meta && key.name === "t") return "new";
+  if (key.ctrl && key.name === "pageup") return "prev";
+  if (key.ctrl && key.name === "pagedown") return "next";
+  if (!key.meta || key.ctrl) return null;
+  if (key.name === "[") return "prev";
+  if (key.name === "]") return "next";
+  if (/^[1-9]$/.test(key.name)) return Number(key.name) - 1;
+  return null;
+}
+
+function ShellTabBar({
+  activeTab,
+  suspended,
+}: {
+  activeTab: Tab;
+  suspended: boolean;
+}) {
+  const { layout, dispatch } = useLayout();
+  const modal = useShellModal();
+
+  const select = useCallback(
+    (tabId: string) => dispatch({ type: "setActiveTab", tabId }),
+    [dispatch],
+  );
+
+  const add = useCallback(
+    () => dispatch({ type: "addTab", tab: newTab(layout) }),
+    [dispatch, layout],
+  );
+
+  const rename = useCallback(
+    (tabId: string) => {
+      const tab = layout.tabs.find((t) => t.id === tabId);
+      if (!tab) return;
+      modal.show(
+        <RenameTabDialog
+          name={tab.name}
+          onCancel={modal.close}
+          onSubmit={(name) => {
+            dispatch({ type: "renameTab", tabId, name });
+            modal.close();
+          }}
+        />,
+      );
+    },
+    [layout.tabs, dispatch, modal],
+  );
+
+  useKeyboard((key) => {
+    if (suspended) return;
+    const action = tabKey(key);
+    if (action === null) return;
+    key.preventDefault();
+
+    const index = layout.tabs.findIndex((t) => t.id === activeTab.id);
+    const count = layout.tabs.length;
+    if (action === "new") add();
+    else if (action === "prev") {
+      select(layout.tabs[(index - 1 + count) % count]!.id);
+    } else if (action === "next") select(layout.tabs[(index + 1) % count]!.id);
+    else if (layout.tabs[action]) select(layout.tabs[action].id);
+  });
+
+  return (
+    <TabBar
+      tabs={layout.tabs}
+      activeTab={activeTab.id}
+      onSelect={select}
+      onRename={rename}
+      onAdd={add}
+    />
   );
 }
 
 function TabView({
   tab,
   visible,
+  suspended,
   geometry,
 }: {
   tab: Tab;
   visible: boolean;
+  suspended: boolean;
   geometry: GridGeometry;
 }) {
   const { dispatch } = useLayout();
@@ -122,7 +222,7 @@ function TabView({
       tab={tab}
       visible={visible}
       placements={geometry.display[tab.id] ?? []}
-      suspended={false}
+      suspended={suspended}
       renderWidget={(widgetId, placement) => (
         <WidgetSlot
           key={widgetId}

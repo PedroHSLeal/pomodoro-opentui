@@ -31,6 +31,9 @@ try {
     },
   });
 
+  // Every widget and tab grid adds its own key listener.
+  renderer.keyInput.setMaxListeners(0);
+
   loadAllSounds();
 
   const root = createRoot(renderer);

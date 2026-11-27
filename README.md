@@ -73,6 +73,15 @@ weeggi -p 10 -s 3 -l 6 -i 7
 | `-e` | `--export` | Copy a draft (`<file>` or `<widget id>/<file>`) to the current working directory and exit |
 | | `--layout` | Layout file, or a preset (`default`, `timer`, `drafts`); see [Layout](#layout) |
 
+## Tabs
+
+The top row lists the tabs. Each tab has its own dashboard grid of widgets. Tabs you are not looking at keep running: timers keep counting and editors keep their text.
+
+- Click a tab (or press `Alt+1`…`Alt+9`) to show it; `Alt+[` / `Alt+]` go to the previous / next tab.
+- `+` (or `Ctrl+T`) adds a tab.
+- Click the active tab again to rename it.
+- When the tabs do not fit, the bar scrolls sideways (mouse wheel over it); `‹` / `›` show that more tabs are hidden.
+
 ## Layout
 
 Widgets sit on a **dashboard grid**. Each widget covers a rectangle of grid cells: columns across, terminal rows down (1 grid row = 1 terminal row, including the 1-row gap below each widget). Widgets never overlap and never leave holes: everything floats up as far as it can.
@@ -150,11 +159,14 @@ The presets are not saved: changes made while using one are lost on exit.
 
 ## Keyboard
 
-Widgets react to the keyboard only while they are **active**: a lighter topbar with a `●` before the title. Click a widget to activate it.
+Widgets react to the keyboard only while they are **active**: a lighter topbar with a `●` before the title. Click a widget to activate it. Each tab remembers its active widget. While a dialog is open, only the dialog gets the keyboard (`Esc` closes it).
 
 | Key | Action |
 |---|---|
-| `Alt+N` / `Alt+P` | Activate the next / previous widget |
+| `Alt+1` … `Alt+9` | Show tab 1 … 9 |
+| `Alt+[` / `Alt+]` (or `Ctrl+PgUp` / `Ctrl+PgDn`) | Previous / next tab |
+| `Ctrl+T` | New tab |
+| `Alt+N` / `Alt+P` | Activate the next / previous widget of the tab (reading order) |
 | `Space` | Pause or resume the active timer |
 | `PgUp` / `PgDn` | Scroll the grid |
 | `Alt+I` | Toggle the debug console |

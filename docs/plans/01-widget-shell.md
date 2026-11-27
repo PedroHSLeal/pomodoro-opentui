@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–3 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid). See [Implementation notes](#implementation-notes).
+> Status: **in progress** — phases 0–4 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs). See [Implementation notes](#implementation-notes).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -315,3 +315,17 @@ Each phase is shippable and keeps the app working.
 - Collapsed widgets take 2 rows (topbar + gap) for display only; their saved
   height is kept.
 - `--layout <file>` reads and saves that file; presets are not saved.
+
+### Phase 4 — tabs
+
+- `src/shell/TabBar.tsx`: one row; scrolls sideways by an offset (wheel, or
+  automatically to keep the active tab visible) with `‹` / `›` edge marks.
+  Clicking the active tab renames it; `+` adds one.
+- Tab keys: `Alt+1..9`, `Alt+[` / `Alt+]`, plus `Ctrl+PgUp` / `Ctrl+PgDn`
+  because some terminals send `Alt+[` as the start of an escape sequence.
+- Focus is remembered per tab (`FocusProvider` keyed by tab id).
+- `src/ui/modalHost.tsx`: one dialog above the whole shell
+  (`useShellModal()`, the plan's `useWidgetModal`). While it is open no widget
+  is focused, so widget keys and shell shortcuts are off; `Esc` closes it.
+  The drafts dialogs use it, which completes that item of plan 02.
+- `-e` names the tab of each match when a draft is ambiguous.

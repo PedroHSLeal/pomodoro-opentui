@@ -188,7 +188,8 @@ keeps focus visible.
 - The timer title moved from the body into the topbar, so a full timer needs
   11 rows instead of 15.
 - Dialogs (`src/ui/Modal.tsx`) are drawn like a container: topbar with the
-  dialog title, gray body.
+  dialog title, gray body. Since phase 4 they are shown above the whole shell
+  through `useShellModal()` (`src/ui/modalHost.tsx`).
 - Gallery: `bun run gallery` (`src/ui/gallery.tsx`), not the `playground`
   script, because `playground/` is git-ignored.
 
@@ -201,7 +202,5 @@ keeps focus visible.
   `renderer.capabilities.rgb`, which is only known some time after start-up.
   The `●` focus marker already keeps focus visible without colour.
 - **Hover-only grip**: the `⠿` grip is always shown; hover lightens the topbar.
-- **Shell-level modal overlay**: dialogs still cover only their widget; moving
-  them to the shell needs `useWidgetModal()` (plan 01).
 - **Screenshots** in `docs/` of the new look.
 
