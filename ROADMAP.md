@@ -21,6 +21,6 @@ Widget shell: N tabs, each a responsive dashboard grid of N widgets ([plan](./do
 - [x] Phase 3 — dashboard grid, breakpoints, per-breakpoint layouts, app-owned `layout.json`
 - [x] Phase 4 — tabs
 - [x] Phase 5 — keyboard move/resize
-- [ ] Phase 6 — mouse drag and drop / resize
+- [x] Phase 6 — mouse drag and drop / resize
 - [ ] Phase 7 — add/remove widgets, trash, close tabs
 - [ ] Phase 8 — third-party widgets

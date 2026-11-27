@@ -1,5 +1,9 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
-import type { BoxRenderable, KeyEvent } from "@opentui/core";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import type {
+  BoxRenderable,
+  KeyEvent,
+  ScrollBoxRenderable,
+} from "@opentui/core";
 import { useKeyboard } from "@opentui/react";
 import { FocusProvider } from "../context/focusContext";
 import { ModalHostProvider, useShellModal } from "../ui/modalHost";
@@ -16,6 +20,13 @@ import { ArrangeProvider, useArrange } from "./arrange";
 import { useFocus } from "../context/focusContext";
 import type { Direction } from "./grid/engine";
 import type { WidgetAction } from "../ui/WidgetContainer";
+import {
+  DragProvider,
+  useDrag,
+  useRootPointerHandlers,
+} from "./dnd/DragContext";
+import { GhostOutline } from "./dnd/GhostOutline";
+import { useGridDrag } from "./dnd/useGridDrag";
 import { TabBar } from "./TabBar";
 import { displayPlacements, frameOf, TabGrid } from "./TabGrid";
 import { WidgetSlot } from "./WidgetSlot";
@@ -85,38 +96,51 @@ function ShellFrame({
   return (
     <FocusProvider tabId={activeTab.id} order={order} suspended={suspended}>
       <ArrangeProvider geometry={geometry}>
-        <ArrangeKeys suspended={suspended} />
-        <box
-          flexDirection="column"
-          flexGrow={1}
-          backgroundColor={TOKENS.shell.background}
-        >
-          <ShellTabBar activeTab={activeTab} suspended={suspended} />
-          <box
-            flexDirection="column"
-            flexGrow={1}
-            flexShrink={1}
-            marginTop={1}
-            marginLeft={1}
-            onSizeChange={function (this: BoxRenderable) {
-              setAreaWidth(this.width);
-            }}
-          >
-            {areaWidth > 0 &&
-              layout.tabs.map((tab) => (
-                <TabView
-                  key={tab.id}
-                  tab={tab}
-                  visible={tab.id === activeTab.id}
-                  suspended={suspended}
-                  geometry={geometry}
-                />
-              ))}
-          </box>
-          {dialog}
-        </box>
+        <DragProvider>
+          <ArrangeKeys suspended={suspended} />
+          <PointerRoot>
+            <ShellTabBar activeTab={activeTab} suspended={suspended} />
+            <box
+              flexDirection="column"
+              flexGrow={1}
+              flexShrink={1}
+              marginTop={1}
+              marginLeft={1}
+              onSizeChange={function (this: BoxRenderable) {
+                setAreaWidth(this.width);
+              }}
+            >
+              {areaWidth > 0 &&
+                layout.tabs.map((tab) => (
+                  <TabView
+                    key={tab.id}
+                    tab={tab}
+                    visible={tab.id === activeTab.id}
+                    suspended={suspended}
+                    geometry={geometry}
+                  />
+                ))}
+            </box>
+            {dialog}
+          </PointerRoot>
+        </DragProvider>
       </ArrangeProvider>
     </FocusProvider>
+  );
+}
+
+/** The shell's root box; catches drags for the widget that was pressed. */
+function PointerRoot({ children }: { children: ReactNode }) {
+  const handlers = useRootPointerHandlers();
+  return (
+    <box
+      flexDirection="column"
+      flexGrow={1}
+      backgroundColor={TOKENS.shell.background}
+      {...handlers}
+    >
+      {children}
+    </box>
   );
 }
 
@@ -167,6 +191,7 @@ function ShellTabBar({
 }) {
   const { layout, dispatch } = useLayout();
   const modal = useShellModal();
+  const { drag, setDropTab } = useDrag();
 
   const select = useCallback(
     (tabId: string) => dispatch({ type: "setActiveTab", tabId }),
@@ -218,6 +243,8 @@ function ShellTabBar({
       onSelect={select}
       onRename={rename}
       onAdd={add}
+      dropTarget={drag?.kind === "move" ? drag.dropTab : null}
+      onHoverTab={setDropTab}
     />
   );
 }
@@ -235,6 +262,10 @@ function TabView({
 }) {
   const { dispatch } = useLayout();
   const modal = useShellModal();
+  const { drag } = useDrag();
+  const contentRef = useRef<BoxRenderable | null>(null);
+  const scrollRef = useRef<ScrollBoxRenderable | null>(null);
+  const dragHandlers = useGridDrag({ tab, geometry, contentRef, scrollRef });
 
   const onCollapsedChange = useCallback(
     (widgetId: string, collapsed: boolean) =>
@@ -267,22 +298,51 @@ function TabView({
     return actions;
   }, [tab.widgets, modal]);
 
+  // While a widget of this tab is dragged, draw the preview (live reflow).
+  const dragging = drag?.tabId === tab.id ? drag : null;
+  const shown = useMemo(
+    () =>
+      dragging
+        ? displayPlacements(tab, dragging.preview)
+        : (geometry.display[tab.id] ?? []),
+    [dragging, tab, geometry],
+  );
+  const target =
+    dragging && !dragging.dropTab
+      ? shown.find((p) => p.id === dragging.widgetId)
+      : undefined;
+
   return (
     <TabGrid
       tab={tab}
       visible={visible}
-      placements={geometry.display[tab.id] ?? []}
+      placements={shown}
       suspended={suspended}
-      renderWidget={(widgetId, placement) => (
-        <WidgetSlot
-          key={widgetId}
-          instance={byId.get(widgetId)!}
-          frame={frameOf(placement, geometry.columns, geometry.width)}
-          onCollapsedChange={onCollapsedChange}
-          onSettingsChange={onSettingsChange}
-          shellActions={shellActions.get(widgetId)}
-        />
-      )}
+      scrollRef={scrollRef}
+      contentRef={contentRef}
+      overlay={
+        target && (
+          <GhostOutline
+            frame={frameOf(target, geometry.columns, geometry.width)}
+          />
+        )
+      }
+      renderWidget={(widgetId, placement) => {
+        const handlers = dragHandlers(widgetId);
+        return (
+          <WidgetSlot
+            key={widgetId}
+            instance={byId.get(widgetId)!}
+            frame={frameOf(placement, geometry.columns, geometry.width)}
+            onCollapsedChange={onCollapsedChange}
+            onSettingsChange={onSettingsChange}
+            shellActions={shellActions.get(widgetId)}
+            dragging={dragging?.widgetId === widgetId}
+            topbarHandlers={handlers.topbar}
+            resizeHandlers={handlers.resize}
+          />
+        );
+      }}
     />
   );
 }

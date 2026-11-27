@@ -100,7 +100,14 @@ Each column count keeps **its own arrangement**. Until you change the arrangemen
 
 ### Arranging widgets
 
-Moving or resizing a widget changes the arrangement for the current column count only, and pushes the widgets in the way down. Use the keyboard (see [Keyboard](#keyboard)) or the `⚙` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `⚙` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
+Moving or resizing a widget changes the arrangement for the current column count only, and pushes the widgets in the way down.
+
+With the mouse:
+
+- **Move:** drag a widget by its topbar. Corner marks show where it will land and the other widgets make room as you go. Drop it on a tab label to move it to the bottom of that tab. Near the top or bottom edge the grid scrolls. `Esc` cancels.
+- **Resize:** drag the `◢` corner (bottom right, shown on hover and on the active widget).
+
+Without the mouse, use the keyboard (see [Keyboard](#keyboard)) or the `⚙` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `⚙` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
 
 ### layout.json
 

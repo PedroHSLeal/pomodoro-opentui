@@ -172,6 +172,8 @@ export function WidgetContainer({
         <text
           flexGrow={1}
           wrapMode="none"
+          // The topbar is a drag handle, not text to select.
+          selectable={false}
           fg={TOKENS.container.topbarText}
           attributes={TextAttributes.BOLD}
           content={topbarLabel(

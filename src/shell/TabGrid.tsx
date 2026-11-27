@@ -1,5 +1,11 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import type { ScrollBoxRenderable } from "@opentui/core";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import type { BoxRenderable, ScrollBoxRenderable } from "@opentui/core";
 import { useKeyboard } from "@opentui/react";
 import { useFocus } from "../context/focusContext";
 import { SPACING, TOKENS } from "../ui/tokens";
@@ -51,7 +57,9 @@ type Props = {
   renderWidget: (widgetId: string, placement: Placement) => ReactNode;
   /** Drawn over the widgets (ghost outline while dragging). */
   overlay?: ReactNode;
-  scrollRef?: (box: ScrollBoxRenderable | null) => void;
+  scrollRef?: RefObject<ScrollBoxRenderable | null>;
+  /** The box widgets are positioned in (mouse coordinates are relative to it). */
+  contentRef?: RefObject<BoxRenderable | null>;
 };
 
 /**
@@ -66,6 +74,7 @@ export function TabGrid({
   renderWidget,
   overlay,
   scrollRef,
+  contentRef,
 }: Props) {
   const scroll = useRef<ScrollBoxRenderable | null>(null);
   const { activeWidgetId } = useFocus();
@@ -94,7 +103,7 @@ export function TabGrid({
     <scrollbox
       ref={(box: ScrollBoxRenderable | null) => {
         scroll.current = box;
-        scrollRef?.(box);
+        if (scrollRef) scrollRef.current = box;
       }}
       visible={visible}
       flexGrow={1}
@@ -108,7 +117,7 @@ export function TabGrid({
         },
       }}
     >
-      <box height={height} flexShrink={0}>
+      <box ref={contentRef} height={height} flexShrink={0}>
         {tab.widgets.map((w) => {
           const placement = byId.get(w.id);
           return placement ? renderWidget(w.id, placement) : null;

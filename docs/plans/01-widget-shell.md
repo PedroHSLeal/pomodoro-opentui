@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–5 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs; keyboard arrange). See [Implementation notes](#implementation-notes).
+> Status: **in progress** — phases 0–6 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs; keyboard arrange; mouse drag and resize). See [Implementation notes](#implementation-notes).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -345,3 +345,20 @@ Each phase is shippable and keeps the app working.
   move buttons, "To tab", and (phase 7) Remove. It shows the live size.
 - Moving a widget to another tab mounts it again there, so its in-memory
   state (a running countdown) starts over; settings and files are kept.
+
+### Phase 6 — mouse drag and resize
+
+- `src/shell/dnd/`: `DragContext.tsx` (drag state, drop tab, `Esc`),
+  `useGridDrag.ts` (press → drag after 1 cell → preview → save on release),
+  `GhostOutline.tsx` (four `dragIndicator` corners).
+- OpenTUI sends a drag to the renderable under the pointer when the drag
+  starts. Dragging down off a 1-row topbar lands on the body or another
+  widget at once, so the topbar never sees the drag. The topbar or corner
+  only registers itself on mouse-down; the shell's root box catches every
+  drag and the release and passes them on.
+- While dragging, the tab is drawn from the preview placements, so the other
+  widgets reflow live; the dragged widget's body is dimmed (an overlay with
+  alpha). Hovering a tab label highlights it as the drop target; releasing
+  there runs `moveWidgetToTab`.
+- Auto-scroll: a drag on the first or last visible row scrolls the grid by one row.
+- The resize corner is the `◢` cell from plan 02, shown on hover and focus.

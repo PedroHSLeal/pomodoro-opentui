@@ -190,13 +190,14 @@ keeps focus visible.
 - Dialogs (`src/ui/Modal.tsx`) are drawn like a container: topbar with the
   dialog title, gray body. Since phase 4 they are shown above the whole shell
   through `useShellModal()` (`src/ui/modalHost.tsx`).
+- Dragging (phase 6): the body is dimmed with a translucent overlay; the
+  `◢` resize corner shows on hover and focus; the ghost outline is four
+  corner marks.
 - Gallery: `bun run gallery` (`src/ui/gallery.tsx`), not the `playground`
   script, because `playground/` is git-ignored.
 
 ## Not done yet
 
-- **Dragging state** (dimmed body) and the resize corner: built with drag and
-  drop in phase 6, since nothing drags yet.
 - **`×` close and `⚙` settings** actions: phase 7 (add/remove) and later.
 - **Low-colour fallback** (16-colour palette): needs tokens that react to
   `renderer.capabilities.rgb`, which is only known some time after start-up.
