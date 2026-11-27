@@ -98,6 +98,10 @@ The number of columns depends on the terminal width:
 
 Each column count keeps **its own arrangement**. Until you change the arrangement at a column count, it is derived from the nearest wider one. A widget is never made narrower than it needs (a drafts widget needs 40 characters); when the grid is taller than the terminal it scrolls (`PgUp` / `PgDn`, mouse wheel).
 
+### Arranging widgets
+
+Moving or resizing a widget changes the arrangement for the current column count only, and pushes the widgets in the way down. Use the keyboard (see [Keyboard](#keyboard)) or the `⚙` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `⚙` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
+
 ### layout.json
 
 weeggi saves the layout to `~/.config/weeggi/layout.json` after every change. You can still edit it by hand while weeggi is closed; mistakes are reported with the path of the wrong field, e.g. `$.tabs[0].widgets[1].settings.pomodoro must be a positive integer, got -1`.
@@ -167,6 +171,9 @@ Widgets react to the keyboard only while they are **active**: a lighter topbar w
 | `Alt+[` / `Alt+]` (or `Ctrl+PgUp` / `Ctrl+PgDn`) | Previous / next tab |
 | `Ctrl+T` | New tab |
 | `Alt+N` / `Alt+P` | Activate the next / previous widget of the tab (reading order) |
+| `Ctrl+←/→/↑/↓` | Move the active widget (left/right one column; up/down past the neighbouring widget) |
+| `Ctrl+Shift+←/→` | Make the active widget narrower / wider |
+| `Ctrl+Shift+↑/↓` | Make the active widget shorter / taller |
 | `Space` | Pause or resume the active timer |
 | `PgUp` / `PgDn` | Scroll the grid |
 | `Alt+I` | Toggle the debug console |

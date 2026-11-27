@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–4 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs). See [Implementation notes](#implementation-notes).
+> Status: **in progress** — phases 0–5 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs; keyboard arrange). See [Implementation notes](#implementation-notes).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -329,3 +329,19 @@ Each phase is shippable and keeps the app working.
   is focused, so widget keys and shell shortcuts are off; `Esc` closes it.
   The drafts dialogs use it, which completes that item of plan 02.
 - `-e` names the tab of each match when a draft is ambiguous.
+
+### Phase 5 — keyboard move/resize
+
+- `src/shell/arrange.tsx`: `moveWidget`, `resizeWidget`, `placeWidget`
+  (used by the keyboard, the ⚙ menu and, in phase 6, the mouse). They read
+  the latest layout through a ref and save a layout for the current
+  breakpoint only.
+- `Ctrl+←/→` shift one column; `Ctrl+↑/↓` swap with the nearest widget
+  above/below that shares a column (a one-row move would just float back).
+  `Ctrl+Shift+arrows` resize by one column / row within the minimum size.
+  The shell calls `preventDefault`, so a focused editor does not also get
+  the arrow.
+- `⚙` topbar action (`src/shell/dialogs/WidgetMenuDialog.tsx`): size and
+  move buttons, "To tab", and (phase 7) Remove. It shows the live size.
+- Moving a widget to another tab mounts it again there, so its in-memory
+  state (a running countdown) starts over; settings and files are kept.

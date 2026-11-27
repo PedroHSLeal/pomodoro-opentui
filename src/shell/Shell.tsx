@@ -11,6 +11,11 @@ import { resolveLayout } from "./layout/resolve";
 import { newTab, useLayout } from "./layout/store";
 import type { LayoutFile, Tab } from "./layout/types";
 import { RenameTabDialog } from "./dialogs/RenameTabDialog";
+import { WidgetMenuDialog } from "./dialogs/WidgetMenuDialog";
+import { ArrangeProvider, useArrange } from "./arrange";
+import { useFocus } from "../context/focusContext";
+import type { Direction } from "./grid/engine";
+import type { WidgetAction } from "../ui/WidgetContainer";
 import { TabBar } from "./TabBar";
 import { displayPlacements, frameOf, TabGrid } from "./TabGrid";
 import { WidgetSlot } from "./WidgetSlot";
@@ -79,37 +84,66 @@ function ShellFrame({
 
   return (
     <FocusProvider tabId={activeTab.id} order={order} suspended={suspended}>
-      <box
-        flexDirection="column"
-        flexGrow={1}
-        backgroundColor={TOKENS.shell.background}
-      >
-        <ShellTabBar activeTab={activeTab} suspended={suspended} />
+      <ArrangeProvider geometry={geometry}>
+        <ArrangeKeys suspended={suspended} />
         <box
           flexDirection="column"
           flexGrow={1}
-          flexShrink={1}
-          marginTop={1}
-          marginLeft={1}
-          onSizeChange={function (this: BoxRenderable) {
-            setAreaWidth(this.width);
-          }}
+          backgroundColor={TOKENS.shell.background}
         >
-          {areaWidth > 0 &&
-            layout.tabs.map((tab) => (
-              <TabView
-                key={tab.id}
-                tab={tab}
-                visible={tab.id === activeTab.id}
-                suspended={suspended}
-                geometry={geometry}
-              />
-            ))}
+          <ShellTabBar activeTab={activeTab} suspended={suspended} />
+          <box
+            flexDirection="column"
+            flexGrow={1}
+            flexShrink={1}
+            marginTop={1}
+            marginLeft={1}
+            onSizeChange={function (this: BoxRenderable) {
+              setAreaWidth(this.width);
+            }}
+          >
+            {areaWidth > 0 &&
+              layout.tabs.map((tab) => (
+                <TabView
+                  key={tab.id}
+                  tab={tab}
+                  visible={tab.id === activeTab.id}
+                  suspended={suspended}
+                  geometry={geometry}
+                />
+              ))}
+          </box>
+          {dialog}
         </box>
-        {dialog}
-      </box>
+      </ArrangeProvider>
     </FocusProvider>
   );
+}
+
+const ARROWS: Record<string, Direction> = {
+  up: "up",
+  down: "down",
+  left: "left",
+  right: "right",
+};
+
+/** Ctrl+arrows move the focused widget, Ctrl+Shift+arrows resize it. */
+function ArrangeKeys({ suspended }: { suspended: boolean }) {
+  const { activeWidgetId } = useFocus();
+  const { moveWidget, resizeWidget } = useArrange();
+
+  useKeyboard((key) => {
+    const direction = ARROWS[key.name];
+    if (suspended || !activeWidgetId || !direction || !key.ctrl || key.meta) {
+      return;
+    }
+    // Keep the arrow from reaching a focused editor.
+    key.preventDefault();
+    if (key.shift) resizeWidget(activeWidgetId, direction);
+    else moveWidget(activeWidgetId, direction);
+  });
+
+  return null;
 }
 
 /** Alt+1..9 / Alt+[ / Alt+] (also Ctrl+PgUp / Ctrl+PgDn) and Ctrl+T. */
@@ -200,6 +234,7 @@ function TabView({
   geometry: GridGeometry;
 }) {
   const { dispatch } = useLayout();
+  const modal = useShellModal();
 
   const onCollapsedChange = useCallback(
     (widgetId: string, collapsed: boolean) =>
@@ -217,6 +252,21 @@ function TabView({
     [tab.widgets],
   );
 
+  // Stable per widget, so the memoized slots do not re-render.
+  const shellActions = useMemo(() => {
+    const actions = new Map<string, WidgetAction[]>();
+    for (const w of tab.widgets) {
+      actions.set(w.id, [
+        {
+          icon: "⚙",
+          label: "menu",
+          onPress: () => modal.show(<WidgetMenuDialog widgetId={w.id} />),
+        },
+      ]);
+    }
+    return actions;
+  }, [tab.widgets, modal]);
+
   return (
     <TabGrid
       tab={tab}
@@ -230,6 +280,7 @@ function TabView({
           frame={frameOf(placement, geometry.columns, geometry.width)}
           onCollapsedChange={onCollapsedChange}
           onSettingsChange={onSettingsChange}
+          shellActions={shellActions.get(widgetId)}
         />
       )}
     />
