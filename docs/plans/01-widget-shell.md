@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–7 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs; keyboard arrange; mouse drag and resize; add/remove). See [Implementation notes](#implementation-notes).
+> Status: **done** — phases 0–8 built on `refactor/widgets`. See [Implementation notes](#implementation-notes) for how each phase was built and where it differs from this plan.
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -37,20 +37,11 @@ The shell provides:
 | Audio | Per widget. A finished timer shows which one in its topbar title. |
 | Removed data | Removing a widget or closing a tab moves widget data to `~/.config/weeggi/trash/<id>/`. Nothing empties the trash automatically. |
 
-## Where we are (phase 0)
+## Starting point (phase 0)
 
-Already built on `refactor/widgets`:
-
-- `src/widgets/` — `TimerWidget`, `DraftsWidget`, `WidgetFrame` (provides `useWidgetSize`), `registry.ts`.
-- `src/context/focusContext.tsx` — active widget, `Alt+N/P`, widget keys fire only while active.
-- `src/hooks/useWidgetBreakpoints.ts` — breakpoints measured on the widget, not the terminal.
-- `src/layout/` — a **split tree** (row/column with sizes) parsed from JSON with path-precise errors, plus presets and `--layout`.
-
-To change in later phases:
-
-- The split tree (`layout/types.ts`, `parse.ts`, `LayoutRenderer.tsx`, `presets.ts`) is replaced by the grid model. The validation approach (paths like `$.tabs[0].widgets[1].props.pomodoro`) stays.
-- `DraftsProvider` is a shared list today; it moves inside each drafts widget, scoped to that widget's folder.
-- Focus is a highlighted border today; it moves to the topbar `●` marker (plan 02).
+Phase 0 built widgets, scoped focus and per-widget size on a split-tree
+layout. Phases 3–8 replaced the split tree with the grid model below; the
+path-precise validation (`$.tabs[0].widgets[1].settings.pomodoro`) stayed.
 
 ## Target architecture
 
@@ -379,3 +370,35 @@ Each phase is shippable and keeps the app working.
 - `×` is the last topbar action, after `⚙`; the active tab label shows `×`
   when there is more than one tab. `+ Widget` sits next to `+ Tab`.
 - Empty tabs show a hint.
+
+### Phase 8 — third-party widgets
+
+- `src/shell/plugins/loader.ts`: finds `*.tsx/.ts/.jsx/.js/.mjs` files and
+  folders with an `index.*` in `~/.config/weeggi/widgets/` (per-instance
+  data folders have no index file and are skipped), imports each one,
+  accepts `export default definition`, `export const widget` or a factory
+  `(sdk) => definition`, validates it, fills optional sizes, and registers
+  it. Loading runs before layout.json is parsed. A bad module is reported,
+  never fatal; an unsupported `apiVersion` marks the type unavailable, so
+  its widgets show the placeholder with the reason.
+- Host modules use `Bun.plugin` + `build.module(name)` (`react`, JSX
+  runtimes, `@opentui/core`, `@opentui/react`, `weeggi`). OpenTUI's
+  `runtime-plugin-support` installer was tried first. It rewrites only
+  imports written in the source, so the JSX runtime import that Bun adds
+  when it compiles a `.tsx` file went to a separately installed React
+  (Bun auto-install) and failed.
+- SDK: `src/sdk.ts` (the `weeggi` module; `tsconfig.json` maps it for
+  authors in this repo). It adds `useWidgetStorage()`
+  (`src/widgets/instance.ts`), `useWidgetKeyboard()` and `useWidgetFocused()`.
+- Startup notices list the loaded widgets with the trust warning, and each
+  failure. `weeggi --check-widgets` prints the report and exits 1 on any
+  failure. A module that exports `hostReact` is also checked for sharing the
+  host's React.
+- Bun pinned to 1.4.5 (`packageManager`, `engines`, both workflows).
+  `.github/workflows/check.yml` type-checks, tests, compiles, copies
+  `examples/widgets/clock.tsx` into a fresh home and requires
+  `--check-widgets` to report it as loaded and sharing the host's React
+  (Ubuntu and Windows). Verified locally on Windows with the compiled
+  `weeggi.exe`.
+- Audio is optional now (no device → silent), so the binary also starts on
+  CI machines.

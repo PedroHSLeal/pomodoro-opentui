@@ -7,6 +7,11 @@ import {
   type PomodoroConfig,
 } from "./widgets/timer/config";
 import { migrateConfigFolder, migrateLegacyDrafts } from "./migrate";
+import {
+  loadThirdPartyWidgets,
+  THIRD_PARTY_PATH,
+  type LoadReport,
+} from "./shell/plugins/loader";
 
 export type CliInput = {
   pomodoro: string;
@@ -27,6 +32,25 @@ export async function args() {
   if (cliArgs.export) {
     await exportDraft(cliArgs.export, process.cwd());
     process.exit();
+  }
+
+  // Before the layout is parsed, so their settings can be validated.
+  const widgets = await loadThirdPartyWidgets();
+
+  if (cliArgs["check-widgets"]) {
+    process.exit(printWidgetCheck(widgets));
+  }
+
+  if (widgets.loaded.length > 0) {
+    const list = widgets.loaded.map((w) => `${w.type} (${w.file})`).join(", ");
+    notices.push(
+      `loaded third-party widgets from ${THIRD_PARTY_PATH}: ${list}. They run with full access to your computer; only install widgets you trust`,
+    );
+  }
+  for (const failure of widgets.failed) {
+    notices.push(
+      `could not load the widget ${failure.file}: ${failure.reason}`,
+    );
   }
 
   // -p/-s/-l/-i are the defaults for every timer that does not set its own.
@@ -54,6 +78,7 @@ function parseCliArgs() {
       interval: { type: "string", short: "i", default: "3" },
       export: { type: "string", short: "e" },
       layout: { type: "string" },
+      "check-widgets": { type: "boolean" },
     },
     strict: true,
     allowPositionals: true,
@@ -73,4 +98,32 @@ function parsePomodoro(cliArgs: ReturnType<typeof parseCliArgs>) {
   validatePomodoro(config);
 
   return config;
+}
+
+/**
+ * `weeggi --check-widgets`: lists the third-party widgets and whether they
+ * loaded (and share the host's React, for modules exporting `hostReact`).
+ * Returns the exit code: 1 when anything failed.
+ */
+function printWidgetCheck(report: LoadReport): number {
+  let ok = true;
+  console.log(`third-party widgets in ${THIRD_PARTY_PATH}:`);
+  for (const w of report.loaded) {
+    const react =
+      w.sharesHostReact === undefined
+        ? ""
+        : w.sharesHostReact
+          ? ", shares the host's React"
+          : ", does NOT share the host's React";
+    if (w.sharesHostReact === false) ok = false;
+    console.log(`  ok      ${w.type} (${w.file}${react})`);
+  }
+  for (const f of report.failed) {
+    ok = false;
+    console.log(`  failed  ${f.file}: ${f.reason}`);
+  }
+  if (report.loaded.length + report.failed.length === 0) {
+    console.log("  (none)");
+  }
+  return ok ? 0 : 1;
 }

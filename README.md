@@ -12,6 +12,8 @@ A terminal app made of widgets: Pomodoro timers and text editors for notes and d
 - Built-in text editor for notes and drafts
 - Dashboard grid: place any number of timers and draft editors, with a saved arrangement per terminal width
 - Responsive widgets that adapt to the space they get
+- Tabs, drag and drop, and a saved layout
+- Third-party widgets: drop a `.tsx` file into the widgets folder
 - Automatic local storage for your drafts
 
 ## How It Works
@@ -72,6 +74,7 @@ weeggi -p 10 -s 3 -l 6 -i 7
 | `-i` | `--interval` | Number of Pomodoros before a long break |
 | `-e` | `--export` | Copy a draft (`<file>` or `<widget id>/<file>`) to the current working directory and exit |
 | | `--layout` | Layout file, or a preset (`default`, `timer`, `drafts`); see [Layout](#layout) |
+| | `--check-widgets` | List the [third-party widgets](#third-party-widgets) and whether they load, then exit |
 
 ## Tabs
 
@@ -175,6 +178,79 @@ A `layout.json` in the old split-tree format (`"split"` / `"children"`) is conve
 
 The presets are not saved: changes made while using one are lost on exit.
 
+## Third-party widgets
+
+> **Only install widgets you trust.** A widget runs inside weeggi with the same access to your computer as weeggi itself (files, network, everything), like an editor extension. weeggi prints the widgets it loaded when it exits.
+
+### Installing
+
+Drop the widget into `~/.config/weeggi/widgets/`: either one file (`clock.tsx`, `.ts`, `.jsx`, `.js`) or a folder with an `index.tsx` (or `index.ts`, ...). Restart weeggi and add it with `Ctrl+N`. There is no installer or registry.
+
+Check what loads with:
+
+```bash
+weeggi --check-widgets
+```
+
+A widget that fails to load, or that needs a newer widget API, is reported and shown as "Widget not available"; its entries in `layout.json` are kept.
+
+### Writing one
+
+A widget is a module that exports a definition. TypeScript and JSX work without a build step. `react`, `@opentui/react`, `@opentui/core` and their JSX runtimes come from weeggi itself, so you do not install them. The SDK is the `weeggi` module. See [`examples/widgets/clock.tsx`](./examples/widgets/clock.tsx):
+
+```tsx
+import { useEffect, useState } from "react";
+import { TOKENS, useWidgetTopbar, type WidgetDefinition, type WidgetProps } from "weeggi";
+
+type Settings = { timeZone?: string };
+
+function Clock({ settings }: WidgetProps<Settings>) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  useWidgetTopbar("Clock");
+  return <text fg={TOKENS.primary} content={now.toLocaleTimeString("en-GB", { timeZone: settings.timeZone })} />;
+}
+
+export default {
+  apiVersion: 1,
+  type: "clock",              // stored in layout.json; never rename it
+  title: "Clock",
+  description: "The current time",
+  defaultSettings: {},
+  minW: 12, minH: 4,          // minimum size: characters, rows
+  defaultW: 4, defaultH: 6,   // new widget: columns (of 12), rows
+  Component: Clock,
+} satisfies WidgetDefinition<Settings>;
+```
+
+A factory is also accepted: `export default (sdk) => ({ apiVersion: 1, ... })`, where `sdk` is the `weeggi` module.
+
+| Definition field | Description |
+|---|---|
+| `apiVersion` | `1` |
+| `type` | Lowercase letters, digits and `-`; not `timer` or `drafts` |
+| `title`, `description` | Shown in the topbar and the widget list |
+| `defaultSettings` | Settings of a new widget; stored settings are merged over them |
+| `parseSettings(raw, path)` | Optional: validate settings from `layout.json`, throw an error naming `path` |
+| `minW`, `minH`, `defaultW`, `defaultH` | Sizes (see above). Optional |
+| `allowMultiple` | `false` to allow only one in the layout |
+| `Component` | Gets `instanceId`, `settings`, `updateSettings(next)` (saved to `layout.json`), `isFocused`, `size`, `setTitle`, `setActions` |
+
+The SDK (`import { ... } from "weeggi"`):
+
+| Export | Use |
+|---|---|
+| `useWidgetTopbar(title, actions?)` | Topbar title and up to 4 icon actions |
+| `useWidgetSize()`, `useWidgetBreakpoints(sizes)` | The widget's content size, to adapt the layout |
+| `useWidgetKeyboard(handler)` | Keys, only while the widget is active |
+| `useWidgetFocused()` | Whether the widget is active |
+| `useWidgetStorage()` | `{ folder, ensure() }`: the widget's own data folder, moved to the trash when it is removed |
+| `useShellModal()` | `show(<Modal ...>)` / `close()`: a dialog above the whole app |
+| `Button`, `Modal`, `Show`, `TOKENS`, `SPACING` | The design system (see [Design Gallery](#design-gallery)) |
+
 ## Keyboard
 
 Widgets react to the keyboard only while they are **active**: a lighter topbar with a `●` before the title. Click a widget to activate it. Each tab remembers its active widget. While a dialog is open, only the dialog gets the keyboard (`Esc` closes it).
@@ -225,7 +301,7 @@ Click `▾` in a widget's topbar to collapse it to the topbar; `▸` expands it 
 
 ### Prerequisites
 
-Install the [Bun runtime](https://bun.sh/) before building the project.
+Install the [Bun runtime](https://bun.sh/) before building the project. The project is pinned to Bun **1.4.5** (`packageManager` / `engines` in `package.json`): third-party widget loading depends on Bun's runtime plugin API, and CI checks it with that version.
 
 ### Build
 
@@ -237,6 +313,14 @@ bun run compile
 ```
 
 The compiled executable will be generated as `weeggi.exe` on Windows (`weeggi` elsewhere).
+
+Checks (also run by CI in `.github/workflows/check.yml`):
+
+```bash
+bun run typecheck
+bun test
+bun run compile && ./weeggi --check-widgets
+```
 
 Run it from your terminal:
 

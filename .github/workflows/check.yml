@@ -1,0 +1,51 @@
+name: Check
+
+# Type-check, tests, and the third-party widget check in the compiled binary
+# (plan 01, phase 8): the binary must load a .tsx widget from the widgets
+# folder and give it the host's React.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    name: Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          # Keep in sync with "packageManager" / "engines" in package.json.
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type-check
+        run: bun run typecheck
+
+      - name: Tests
+        run: bun test
+
+      - name: Compile
+        run: bun run compile
+
+      - name: Load the example widget in the binary
+        shell: bash
+        run: |
+          home="$RUNNER_TEMP/weeggi-home"
+          mkdir -p "$home/.config/weeggi/widgets"
+          cp examples/widgets/clock.tsx "$home/.config/weeggi/widgets/"
+          # Run from outside the repo so nothing resolves from node_modules.
+          bin="$PWD/weeggi"; [ -f "$bin.exe" ] && bin="$bin.exe"
+          cd "$RUNNER_TEMP"
+          HOME="$home" USERPROFILE="$home" "$bin" --check-widgets | tee out.txt
+          grep -q "ok      clock (clock.tsx, shares the host's React)" out.txt

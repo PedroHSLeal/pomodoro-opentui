@@ -11,7 +11,7 @@
 - [ ] adding lofi sounds
 - [ ] Editable text editor configuration
 
-## Version 3 — weeggi (in progress)
+## Version 3 — weeggi
 
 Widget shell: N tabs, each a responsive dashboard grid of N widgets ([plan](./docs/plans/01-widget-shell.md)).
 
@@ -23,4 +23,4 @@ Widget shell: N tabs, each a responsive dashboard grid of N widgets ([plan](./do
 - [x] Phase 5 — keyboard move/resize
 - [x] Phase 6 — mouse drag and drop / resize
 - [x] Phase 7 — add/remove widgets, trash, close tabs
-- [ ] Phase 8 — third-party widgets
+- [x] Phase 8 — third-party widgets

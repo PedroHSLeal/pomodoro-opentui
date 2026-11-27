@@ -3,6 +3,10 @@
   "type": "module",
   "main": "src/index.tsx",
   "version": "1.0.0",
+  "packageManager": "bun@1.4.5",
+  "engines": {
+    "bun": "1.4.5"
+  },
   "scripts": {
     "dev": "bun --watch src/index.tsx",
     "start": "bun src/index.tsx",
@@ -10,6 +14,7 @@
     "playground": "bun --watch playground/index.tsx",
     "gallery": "bun --watch src/ui/gallery.tsx",
     "test": "bun test",
+    "check-widgets": "bun src/index.tsx --check-widgets",
     "typecheck": "tsc --noEmit -p .",
     "format": "bunx prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
     "prepare": "husky"
@@ -19,7 +24,8 @@
     "@types/react": "^19.2.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.3.0",
-    "prettier": "3.9.6"
+    "prettier": "3.9.6",
+    "typescript": "5.9.3"
   },
   "dependencies": {
     "@opentui/core": "^0.4.3",

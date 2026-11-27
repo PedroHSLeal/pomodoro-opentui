@@ -19,20 +19,32 @@ const SOUNDS: {
   finishAll: { source: await file(finishAll).bytes(), id: null },
 };
 
-const audio = Audio.create({ autoStart: false });
-
-audio.start();
+/** null when there is no audio device (sound is optional). */
+const audio = (() => {
+  try {
+    const engine = Audio.create({ autoStart: false });
+    engine.start();
+    return engine;
+  } catch {
+    return null;
+  }
+})();
 
 export function loadAllSounds() {
+  if (!audio) return;
   for (const key in SOUNDS) {
-    SOUNDS[key as Sounds].id = audio.loadSound(SOUNDS[key as Sounds].source);
+    try {
+      SOUNDS[key as Sounds].id = audio.loadSound(SOUNDS[key as Sounds].source);
+    } catch {
+      // Leave this sound silent.
+    }
   }
 }
 
 /** Sound is cosmetic: a missing device or unloaded sound must not break the UI. */
 export function play(source: Sounds) {
   const id = SOUNDS[source].id;
-  if (id === null || !audio.isStarted()) return;
+  if (id === null || !audio?.isStarted()) return;
 
   try {
     audio.play(id);

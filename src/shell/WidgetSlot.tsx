@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useMemo } from "react";
 import {
   WidgetContainer,
   useTopbarControls,
@@ -9,6 +9,7 @@ import {
 } from "../ui/WidgetContainer";
 import { TOKENS } from "../ui/tokens";
 import { getWidget, unavailableReason } from "../widgets/registry";
+import { WidgetInstanceContext } from "../widgets/instance";
 import type { RawSettings, WidgetDefinition } from "../widgets/types";
 import type { WidgetInstance } from "./layout/types";
 
@@ -103,17 +104,24 @@ function WidgetBody({
     [instance.id, onSettingsChange],
   );
 
+  const identity = useMemo(
+    () => ({ id: instance.id, type: instance.type }),
+    [instance.id, instance.type],
+  );
+
   const Component = definition.Component;
   return (
-    <Component
-      instanceId={instance.id}
-      settings={instance.settings}
-      updateSettings={updateSettings}
-      isFocused={isFocused}
-      size={size}
-      setTitle={setTitle}
-      setActions={setActions}
-    />
+    <WidgetInstanceContext value={identity}>
+      <Component
+        instanceId={instance.id}
+        settings={instance.settings}
+        updateSettings={updateSettings}
+        isFocused={isFocused}
+        size={size}
+        setTitle={setTitle}
+        setActions={setActions}
+      />
+    </WidgetInstanceContext>
   );
 }
 
@@ -121,8 +129,8 @@ function WidgetBody({
 function Unavailable({ reason }: { reason: string }) {
   return (
     <box flexDirection="column">
-      <text fg={TOKENS.primary} content="Widget not available" />
-      <text fg={TOKENS.text.muted} content={reason} />
+      <text flexShrink={0} fg={TOKENS.primary} content="Widget not available" />
+      <text flexShrink={0} fg={TOKENS.text.muted} content={reason} />
     </box>
   );
 }
