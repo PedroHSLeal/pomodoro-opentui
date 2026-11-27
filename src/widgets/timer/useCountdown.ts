@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { type PomodoroConfig } from "../models/countdown";
+import { type PomodoroConfig } from "./config";
 
 export enum TimerStage {
   POMODORO = "pomodoro",

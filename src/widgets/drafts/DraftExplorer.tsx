@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button } from "../ui/Button";
-import { SPACING, TOKENS } from "../ui/tokens";
+import { Button } from "../../ui/Button";
+import { SPACING, TOKENS } from "../../ui/tokens";
 
 export type DraftExplorerProps = {
   files: string[];

@@ -8,7 +8,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
-import { draftService } from "../services/drafts";
+import { draftService } from "../../services/drafts";
 
 /**
  * Draft files of ONE drafts widget + their file I/O. Each drafts widget

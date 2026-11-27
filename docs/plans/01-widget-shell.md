@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–2 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system).
+> Status: **in progress** — phases 0–3 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid). See [Implementation notes](#implementation-notes).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -286,3 +286,32 @@ Each phase is shippable and keeps the app working.
 - Two timers run side by side with different settings; two drafts widgets have separate folders.
 - Keys typed into one widget never trigger another widget.
 - A third-party `.tsx` widget dropped into the widgets folder loads in the compiled binary.
+
+## Implementation notes
+
+### Phase 3 — grid
+
+- `src/shell/grid/engine.ts`: pure functions. Widgets are placed in reading
+  order (y, then x), each floating up as high as it fits below the ones
+  placed before it, so there are never holes and a dropped widget pushes the
+  others down. A moved widget joins that order at its target row; a tie
+  rule decides whether it goes before or after a widget on the same row
+  (moving down swaps with the widget below). Tests in `tests/engine.test.ts`.
+- `src/shell/grid/breakpoints.ts`: width → columns, column width, `minW`
+  (characters) → columns.
+- `src/shell/layout/`: `types.ts` (layout.json v1), `parse.ts` (path-precise
+  validation, ids generated and written back), `legacy.ts` (converts the
+  old split tree, keeping its position ids so drafts folders still match),
+  `resolve.ts` (placements at a breakpoint: saved, else derived from the
+  nearest wider saved layout, clamped to minimum sizes), `store.tsx`
+  (reducer + debounced atomic save, flushed on exit), `presets.ts`.
+- Widgets follow the contract above (`src/widgets/types.ts`); built-ins live
+  in `src/widgets/timer/` and `src/widgets/drafts/` and register in
+  `src/widgets/registry.ts`. Settings are validated by the widget's
+  `parseSettings`.
+- Default sizes after tuning: timer 6×12 (a full timer is 11 rows + gap),
+  drafts 12×20. The default layout keeps the fixed ids `w_timer` and
+  `w_drafts` so drafts migrated in phase 1 stay visible.
+- Collapsed widgets take 2 rows (topbar + gap) for display only; their saved
+  height is kept.
+- `--layout <file>` reads and saves that file; presets are not saved.

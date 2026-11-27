@@ -10,7 +10,7 @@ A terminal app made of widgets: Pomodoro timers and text editors for notes and d
 - Short and long breaks
 - Configurable timer durations and cycle interval
 - Built-in text editor for notes and drafts
-- Configurable layout: place any number of timers and draft editors anywhere on screen
+- Dashboard grid: place any number of timers and draft editors, with a saved arrangement per terminal width
 - Responsive widgets that adapt to the space they get
 - Automatic local storage for your drafts
 
@@ -50,7 +50,7 @@ By default, the timer uses the following configuration:
 
 After the configured number of Pomodoro sessions, a long break replaces the next short break and the cycle starts again.
 
-You can customize these values with command-line options. They are the defaults for every timer in the layout; a timer can override them in its `props` (see [Layout](#layout)).
+You can customize these values with command-line options. They are the defaults for every timer in the layout; a timer can override them in its `settings` (see [Layout](#layout)).
 
 ```bash
 weeggi --pomodoro 10 --short-break 3 --long-break 6 --interval 7
@@ -71,73 +71,82 @@ weeggi -p 10 -s 3 -l 6 -i 7
 | `-l` | `--long-break` | Long-break duration in minutes |
 | `-i` | `--interval` | Number of Pomodoros before a long break |
 | `-e` | `--export` | Copy a draft (`<file>` or `<widget id>/<file>`) to the current working directory and exit |
-| | `--layout` | Layout preset (`default`, `timer`, `drafts`) or path to a layout JSON file |
+| | `--layout` | Layout file, or a preset (`default`, `timer`, `drafts`); see [Layout](#layout) |
 
 ## Layout
 
-The screen is described by a layout tree: **splits** divide the space into a row or a column, and **widgets** are the leaves.
+Widgets sit on a **dashboard grid**. Each widget covers a rectangle of grid cells: columns across, terminal rows down (1 grid row = 1 terminal row, including the 1-row gap below each widget). Widgets never overlap and never leave holes: everything floats up as far as it can.
 
-The layout is chosen in this order:
+The number of columns depends on the terminal width:
 
-1. `--layout <preset or file>`
-2. `~/.config/weeggi/layout.json`, if it exists
-3. The `default` preset (a timer above a drafts widget)
-
-Presets:
-
-| Preset | Content |
+| Terminal width | Columns |
 |---|---|
-| `default` | Timer with the "Pomodoro" title above a drafts widget |
-| `timer` | Only a timer |
-| `drafts` | Only a drafts widget |
+| 160 or more | 12 |
+| 120 – 159 | 8 |
+| 80 – 119 | 6 |
+| 50 – 79 | 4 |
+| under 50 | 1 (widgets stacked in reading order) |
 
-Example `~/.config/weeggi/layout.json` with two timers side by side above two drafts widgets:
+Each column count keeps **its own arrangement**. Until you change the arrangement at a column count, it is derived from the nearest wider one. A widget is never made narrower than it needs (a drafts widget needs 40 characters); when the grid is taller than the terminal it scrolls (`PgUp` / `PgDn`, mouse wheel).
+
+### layout.json
+
+weeggi saves the layout to `~/.config/weeggi/layout.json` after every change. You can still edit it by hand while weeggi is closed; mistakes are reported with the path of the wrong field, e.g. `$.tabs[0].widgets[1].settings.pomodoro must be a positive integer, got -1`.
 
 ```json
 {
-  "split": "column",
-  "children": [
+  "version": 1,
+  "activeTab": "t_main",
+  "tabs": [
     {
-      "split": "row",
-      "size": 15,
-      "children": [
-        { "widget": "timer", "props": { "title": "Focus" } },
-        { "widget": "timer", "props": { "title": "Study", "pomodoro": 50, "shortBreak": 10 } }
-      ]
-    },
-    {
-      "split": "row",
-      "children": [
-        { "id": "notes", "widget": "drafts", "size": "60%", "props": { "file": "notes.md" } },
-        { "id": "scratch", "widget": "drafts" }
-      ]
+      "id": "t_main",
+      "name": "Main",
+      "widgets": [
+        { "id": "w_k3f9a", "type": "timer", "settings": { "title": "Focus" } },
+        { "id": "w_p01xz", "type": "timer", "settings": { "title": "Study", "pomodoro": 50 } },
+        { "id": "w_drafts", "type": "drafts", "settings": { "file": "notes.md" } }
+      ],
+      "layouts": {
+        "12": [
+          { "id": "w_k3f9a", "x": 0, "y": 0, "w": 6, "h": 12 },
+          { "id": "w_p01xz", "x": 6, "y": 0, "w": 6, "h": 12 },
+          { "id": "w_drafts", "x": 0, "y": 12, "w": 12, "h": 20 }
+        ]
+      }
     }
   ]
 }
 ```
 
-Node fields:
+| Field | Description |
+|---|---|
+| `widgets[].id` | Unique id (letters, digits, `_`, `-`, inner dots). Generated and written back when missing. A drafts widget stores its files in a folder named after it, so don't change it |
+| `widgets[].type` | `timer`, `drafts`, or a [third-party widget](#third-party-widgets). A widget whose type is not installed is kept and shown as "Widget not available" |
+| `widgets[].settings` | Widget options (below) |
+| `widgets[].collapsed` | `true` when collapsed to its topbar |
+| `layouts` | Arrangement per column count (`"12"`, `"8"`, `"6"`, `"4"`, `"1"`): `x`, `w` in columns, `y`, `h` in rows. Widgets missing from a layout are placed in the first free spot |
 
-| Field | Applies to | Description |
-|---|---|---|
-| `split` | split | `"row"` (side by side) or `"column"` (stacked) |
-| `children` | split | Non-empty list of nodes |
-| `widget` | widget | `"timer"` or `"drafts"` |
-| `props` | widget | Widget options (below) |
-| `size` | any | Cells (`15`) or a percentage (`"60%"`) along the parent's direction. Nodes without a size share the remaining space |
-| `id` | any | Optional unique id (letters, digits, `_`, `-`, inner dots). Generated from the position when omitted. **Give drafts widgets an id**: their drafts are stored in a folder named after it, so a generated id changes when you rearrange the layout |
+Widget settings:
 
-Widget props:
-
-| Widget | Prop | Description |
+| Widget | Setting | Description |
 |---|---|---|
 | `timer` | `title` | Name shown in the topbar (default `Timer`) |
 | `timer` | `pomodoro`, `shortBreak`, `longBreak`, `longBreakInterval` | Override the command-line defaults for this timer |
-| `drafts` | `file` | Draft opened on start (created on the first save if it does not exist) |
+| `drafts` | `file` | Draft opened on start (the last one you opened is remembered) |
 
-A full timer (topbar, countdown and buttons) needs 11 rows. Invalid layouts are reported with the path of the wrong field, e.g. `$.children[0].props.pomodoro must be a positive integer, got -1`.
+A full timer (topbar, countdown and buttons) needs 12 rows. Each drafts widget has its own drafts, stored in `~/.config/weeggi/widgets/drafts/<id>/`.
 
-Each drafts widget has its own drafts, stored in `~/.config/weeggi/widgets/drafts/<id>/`. The presets use the id `w_drafts`, so `default` and `drafts` show the same drafts.
+A `layout.json` in the old split-tree format (`"split"` / `"children"`) is converted on the first run, keeping widget ids so drafts stay where they are.
+
+### `--layout`
+
+| Value | Effect |
+|---|---|
+| a file path | Use that file instead of `~/.config/weeggi/layout.json` (changes are saved to it) |
+| `default` | A timer above a drafts widget (also used when there is no `layout.json`) |
+| `timer`, `drafts` | Only that widget |
+
+The presets are not saved: changes made while using one are lost on exit.
 
 ## Keyboard
 
@@ -147,6 +156,7 @@ Widgets react to the keyboard only while they are **active**: a lighter topbar w
 |---|---|
 | `Alt+N` / `Alt+P` | Activate the next / previous widget |
 | `Space` | Pause or resume the active timer |
+| `PgUp` / `PgDn` | Scroll the grid |
 | `Alt+I` | Toggle the debug console |
 
 ## Exporting Drafts
@@ -171,7 +181,7 @@ Only `<file>` and `<widget id>/<file>` are accepted (no other paths).
 
 Each widget adapts to the space it gets. A timer drops its buttons, then switches to a smaller font. A drafts widget hides its explorer when it is narrow. Use `Space` on the active timer when its buttons are hidden.
 
-Click `▾` in a widget's topbar to collapse it to the topbar; `▸` expands it again.
+Click `▾` in a widget's topbar to collapse it to the topbar; `▸` expands it again. Widgets below a collapsed one move up, and the collapsed state is saved.
 
 ## Design Gallery
 

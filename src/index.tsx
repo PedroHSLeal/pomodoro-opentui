@@ -5,11 +5,12 @@ import { args } from "./cli-input-output";
 
 import { App } from "./App";
 import { CliError } from "./models/error";
+import { flushLayout } from "./shell/layout/store";
 
 let renderer: CliRenderer;
 
 try {
-  const { layout, notices } = await args();
+  const { loaded, notices } = await args();
 
   // Printed before the renderer takes over the screen, so they stay visible
   // in the terminal after weeggi exits.
@@ -21,7 +22,9 @@ try {
       position: ConsolePosition.BOTTOM,
       sizePercent: 50,
     },
-    onDestroy() {
+    async onDestroy() {
+      // Write a layout change still waiting for its debounce.
+      await flushLayout();
       root.unmount();
       renderer.destroy();
       process.exit();
@@ -31,7 +34,7 @@ try {
   loadAllSounds();
 
   const root = createRoot(renderer);
-  root.render(<App layout={layout} />);
+  root.render(<App loaded={loaded} />);
 } catch (error) {
   if (error instanceof CliError) {
     console.error(error.message);

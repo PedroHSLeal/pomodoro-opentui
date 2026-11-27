@@ -1,0 +1,120 @@
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import type { ScrollBoxRenderable } from "@opentui/core";
+import { useKeyboard } from "@opentui/react";
+import { useFocus } from "../context/focusContext";
+import { SPACING, TOKENS } from "../ui/tokens";
+import { columnWidth, type Columns } from "./grid/breakpoints";
+import { arrange, gridHeight, type Placement } from "./grid/engine";
+import type { Tab } from "./layout/types";
+import { slotId, type Frame } from "./WidgetSlot";
+
+/** Rows a collapsed widget takes: its topbar plus the gap below it. */
+const COLLAPSED_ROWS = 1 + SPACING.gap;
+
+/** Where widgets are drawn: collapsed ones shrink to their topbar. */
+export function displayPlacements(
+  tab: Tab,
+  placements: Placement[],
+): Placement[] {
+  const collapsed = new Set(
+    tab.widgets.filter((w) => w.collapsed).map((w) => w.id),
+  );
+  if (collapsed.size === 0) return placements;
+  return arrange(
+    placements.map((p) =>
+      collapsed.has(p.id) ? { ...p, h: COLLAPSED_ROWS } : p,
+    ),
+  );
+}
+
+/** Grid cells to terminal cells. Widgets touching the right edge get the remainder. */
+export function frameOf(p: Placement, columns: Columns, width: number): Frame {
+  const colW = columnWidth(width, columns);
+  const left = p.x * colW;
+  const right = p.x + p.w >= columns ? width : (p.x + p.w) * colW - SPACING.gap;
+  return {
+    left,
+    top: p.y,
+    width: Math.max(1, right - left),
+    height: Math.max(1, p.h - SPACING.gap),
+  };
+}
+
+type Props = {
+  tab: Tab;
+  visible: boolean;
+  /** Displayed placements (see displayPlacements). */
+  placements: Placement[];
+  /** Keyboard (PgUp/PgDn) is ignored, e.g. while a dialog is open. */
+  suspended: boolean;
+  /** One WidgetSlot per widget of the tab, keyed by widget id. */
+  renderWidget: (widgetId: string, placement: Placement) => ReactNode;
+  /** Drawn over the widgets (ghost outline while dragging). */
+  overlay?: ReactNode;
+  scrollRef?: (box: ScrollBoxRenderable | null) => void;
+};
+
+/**
+ * One tab's dashboard grid in a vertical scrollbox. Hidden tabs stay mounted
+ * (timers keep running, editors keep their text).
+ */
+export function TabGrid({
+  tab,
+  visible,
+  placements,
+  suspended,
+  renderWidget,
+  overlay,
+  scrollRef,
+}: Props) {
+  const scroll = useRef<ScrollBoxRenderable | null>(null);
+  const { activeWidgetId } = useFocus();
+  const height = gridHeight(placements);
+
+  const byId = useMemo(
+    () => new Map(placements.map((p) => [p.id, p])),
+    [placements],
+  );
+
+  useKeyboard((key) => {
+    if (!visible || suspended || !scroll.current) return;
+    if (key.name === "pageup" || key.name === "pagedown") {
+      scroll.current.scrollBy(key.name === "pageup" ? -0.5 : 0.5, "viewport");
+    }
+  });
+
+  // Focusing a widget scrolls it into view.
+  useEffect(() => {
+    if (visible && activeWidgetId && byId.has(activeWidgetId)) {
+      scroll.current?.scrollChildIntoView(slotId(activeWidgetId));
+    }
+  }, [visible, activeWidgetId, byId]);
+
+  return (
+    <scrollbox
+      ref={(box: ScrollBoxRenderable | null) => {
+        scroll.current = box;
+        scrollRef?.(box);
+      }}
+      visible={visible}
+      flexGrow={1}
+      flexShrink={1}
+      scrollY
+      viewportCulling={false}
+      verticalScrollbarOptions={{
+        trackOptions: {
+          backgroundColor: TOKENS.shell.background,
+          foregroundColor: TOKENS.container.body,
+        },
+      }}
+    >
+      <box height={height} flexShrink={0}>
+        {tab.widgets.map((w) => {
+          const placement = byId.get(w.id);
+          return placement ? renderWidget(w.id, placement) : null;
+        })}
+        {overlay}
+      </box>
+    </scrollbox>
+  );
+}

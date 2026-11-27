@@ -6,7 +6,7 @@ import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { FocusProvider } from "../context/focusContext";
-import { DraftExplorer } from "../components/DraftExplorer";
+import { DraftExplorer } from "../widgets/drafts/DraftExplorer";
 import { Button } from "./Button";
 import { WidgetContainer, useWidgetTopbar } from "./WidgetContainer";
 import { SPACING, TOKENS } from "./tokens";
@@ -106,7 +106,7 @@ function Gallery() {
   const [active, setActive] = useState<string | undefined>("b.md");
 
   return (
-    <FocusProvider widgetIds={IDS}>
+    <FocusProvider tabId="gallery" order={IDS}>
       <box
         flexDirection="column"
         flexGrow={1}
@@ -157,7 +157,7 @@ function Gallery() {
             <WidgetContainer
               id="collapsed"
               defaultTitle="Collapsed (click ▸)"
-              defaultCollapsed
+              collapsed
             >
               <Muted content="Expanded body" />
             </WidgetContainer>

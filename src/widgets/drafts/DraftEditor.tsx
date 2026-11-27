@@ -1,6 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, type RefObject } from "react";
 import type { ScrollBoxRenderable, TextareaRenderable } from "@opentui/core";
-import { TOKENS } from "../ui/tokens";
+import { TOKENS } from "../../ui/tokens";
 
 export type DraftEditorHandle = {
   content: () => string;

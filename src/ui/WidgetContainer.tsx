@@ -9,7 +9,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { TextAttributes, type BoxRenderable } from "@opentui/core";
+import {
+  RGBA,
+  TextAttributes,
+  type BoxRenderable,
+  type KeyEvent,
+  type MouseEvent,
+} from "@opentui/core";
+import { useKeyboard } from "@opentui/react";
 import { useFocus } from "../context/focusContext";
 import { Button } from "./Button";
 import { SPACING, TOKENS } from "./tokens";
@@ -31,18 +38,42 @@ type Topbar = {
 
 const WidgetSizeContext = createContext<WidgetSize | null>(null);
 const TopbarContext = createContext<Topbar | null>(null);
+const FocusedContext = createContext(false);
 
-/** Plan 02: at most 4 widget actions, `×` (later) always last. */
+/** Plan 02: at most 4 widget actions; the shell's `⚙` and `×` come last. */
 const MAX_ACTIONS = 4;
 const GRIP = "⠿";
 const FOCUS_MARKER = "●";
+const RESIZE_CORNER = "◢";
+
+/** Dims the body of the widget being dragged (plan 02, "Dragging"). */
+const DRAG_DIM = RGBA.fromValues(0.12, 0.12, 0.13, 0.6);
+
+type MouseHandler = (event: MouseEvent) => void;
+
+/** Mouse handlers the shell attaches to the topbar or the resize corner. */
+export type DragHandlers = {
+  onMouseDown?: MouseHandler;
+  onMouseDrag?: MouseHandler;
+  onMouseDragEnd?: MouseHandler;
+  onMouseUp?: MouseHandler;
+};
 
 type Props = {
   id: string;
   /** Shown until the widget sets its own title. */
   defaultTitle: string;
-  /** Start collapsed to the topbar (persisted per widget from phase 3). */
-  defaultCollapsed?: boolean;
+  /** Collapsed to the topbar. Controlled when `onCollapsedChange` is given. */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Shell actions (`⚙`, `×`), shown after the collapse toggle. */
+  shellActions?: WidgetAction[];
+  /** This widget is being dragged: its body is dimmed. */
+  dragging?: boolean;
+  /** Drag handle: the whole topbar. */
+  topbarHandlers?: DragHandlers;
+  /** Resize handle: the bottom-right cell, shown on hover and focus. */
+  resizeHandlers?: DragHandlers;
   children: ReactNode;
 };
 
@@ -57,7 +88,12 @@ type Props = {
 export function WidgetContainer({
   id,
   defaultTitle,
-  defaultCollapsed = false,
+  collapsed: collapsedProp,
+  onCollapsedChange,
+  shellActions = NO_ACTIONS,
+  dragging = false,
+  topbarHandlers,
+  resizeHandlers,
   children,
 }: Props) {
   const { activeWidgetId, setActiveWidget } = useFocus();
@@ -66,7 +102,10 @@ export function WidgetContainer({
   const [title, setTitle] = useState<string | undefined>();
   const [actions, setActions] = useState<WidgetAction[]>([]);
   const [hovered, setHovered] = useState(false);
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const [bodyHovered, setBodyHovered] = useState(false);
+  const [ownCollapsed, setOwnCollapsed] = useState(collapsedProp ?? false);
+  const collapsed = onCollapsedChange ? (collapsedProp ?? false) : ownCollapsed;
+  const setCollapsed = onCollapsedChange ?? setOwnCollapsed;
   const [failed, setFailed] = useState<Error | null>(null);
   const [resetKey, setResetKey] = useState(0);
   const [width, setWidth] = useState(0);
@@ -97,6 +136,7 @@ export function WidgetContainer({
     collapsed
       ? { icon: "▸", label: "expand", onPress: () => setCollapsed(false) }
       : { icon: "▾", label: "collapse", onPress: () => setCollapsed(true) },
+    ...shellActions,
   ];
 
   const barColor = failed
@@ -116,6 +156,8 @@ export function WidgetContainer({
         setWidth(this.width);
       }}
       onMouseDown={() => setActiveWidget(id)}
+      onMouseOver={() => setBodyHovered(true)}
+      onMouseOut={() => setBodyHovered(false)}
     >
       <box
         height={1}
@@ -125,6 +167,7 @@ export function WidgetContainer({
         backgroundColor={barColor}
         onMouseOver={() => setHovered(true)}
         onMouseOut={() => setHovered(false)}
+        {...topbarHandlers}
       >
         <text
           flexGrow={1}
@@ -161,23 +204,48 @@ export function WidgetContainer({
       >
         <WidgetSizeContext value={size}>
           <TopbarContext value={topbar}>
-            <ErrorBoundary key={resetKey} onError={setFailed}>
-              <Suspense fallback={<Loading />}>
-                {failed ? null : children}
-              </Suspense>
-            </ErrorBoundary>
-            {failed && (
-              <WidgetError
-                error={failed}
-                onReload={() => {
-                  setFailed(null);
-                  setResetKey((k) => k + 1);
-                }}
-              />
-            )}
+            <FocusedContext value={focused}>
+              <ErrorBoundary key={resetKey} onError={setFailed}>
+                <Suspense fallback={<Loading />}>
+                  {failed ? null : children}
+                </Suspense>
+              </ErrorBoundary>
+              {failed && (
+                <WidgetError
+                  error={failed}
+                  onReload={() => {
+                    setFailed(null);
+                    setResetKey((k) => k + 1);
+                  }}
+                />
+              )}
+            </FocusedContext>
           </TopbarContext>
         </WidgetSizeContext>
       </box>
+
+      {dragging && (
+        <box
+          position="absolute"
+          top={1}
+          left={0}
+          width="100%"
+          height="100%"
+          backgroundColor={DRAG_DIM}
+        />
+      )}
+
+      {resizeHandlers && !collapsed && (focused || bodyHovered) && (
+        <text
+          position="absolute"
+          right={0}
+          bottom={0}
+          zIndex={2}
+          content={RESIZE_CORNER}
+          fg={TOKENS.text.muted}
+          {...resizeHandlers}
+        />
+      )}
     </box>
   );
 }
@@ -282,3 +350,25 @@ export function useWidgetTopbar(
 }
 
 const NO_ACTIONS: WidgetAction[] = [];
+
+/** The topbar setters of the widget being rendered (for the shell). */
+export function useTopbarControls(): Topbar {
+  const ctx = useContext(TopbarContext);
+  if (!ctx) {
+    throw new Error("useTopbarControls must be used within a WidgetContainer");
+  }
+  return ctx;
+}
+
+/** True while the widget being rendered is the focused one. */
+export function useWidgetFocused(): boolean {
+  return useContext(FocusedContext);
+}
+
+/** Keyboard handler that only fires while this widget is focused. */
+export function useWidgetKeyboard(handler: (key: KeyEvent) => void) {
+  const focused = useContext(FocusedContext);
+  useKeyboard((key) => {
+    if (focused) handler(key);
+  });
+}

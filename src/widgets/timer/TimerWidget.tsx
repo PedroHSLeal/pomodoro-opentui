@@ -1,14 +1,13 @@
 import { useMemo } from "react";
-import { useKeyboard } from "@opentui/react";
-import { TimerStage, useCountdown } from "../hooks/useCountdown";
-import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
-import { useIsActiveWidget } from "../context/focusContext";
-import { Button } from "../ui/Button";
-import { Show } from "../ui/Show";
-import { useWidgetTopbar } from "../ui/WidgetContainer";
-import { SPACING, TOKENS } from "../ui/tokens";
-import { play } from "../audio";
-import type { TimerProps } from "../layout/types";
+import { TimerStage, useCountdown } from "./useCountdown";
+import { resolveTimerConfig, type TimerSettings } from "./config";
+import { useWidgetBreakpoints } from "../../hooks/useWidgetBreakpoints";
+import { Button } from "../../ui/Button";
+import { Show } from "../../ui/Show";
+import { useWidgetKeyboard, useWidgetTopbar } from "../../ui/WidgetContainer";
+import { SPACING, TOKENS } from "../../ui/tokens";
+import { play } from "../../audio";
+import type { WidgetProps } from "../types";
 
 /**
  * Minimum content size (inside the body padding) for each part of the timer:
@@ -26,24 +25,15 @@ const STAGE_LABEL: Record<TimerStage, string> = {
   [TimerStage.LONG_BREAK]: "Long break",
 };
 
-type Props = {
-  id: string;
-  props: TimerProps;
-};
-
-export function TimerWidget({ id, props }: Props) {
+export function TimerWidget({ settings }: WidgetProps<TimerSettings>) {
   // Stable reference: useCountdown rebuilds its callbacks when config changes.
-  const config = useMemo(() => {
-    const { title: _, ...rest } = props;
-    return rest;
-  }, [props]);
+  const config = useMemo(() => resolveTimerConfig(settings), [settings]);
   const countdown = useCountdown(config);
-  const isActive = useIsActiveWidget(id);
   const { noButtons, smallFont } = useWidgetBreakpoints(BREAKPOINTS);
 
   // The topbar says which timer this is and what it is doing.
   useWidgetTopbar(
-    `${props.title ?? "Timer"} · ${STAGE_LABEL[countdown.stage]}${countdown.isRunning ? "" : " (paused)"}`,
+    `${settings.title ?? "Timer"} · ${STAGE_LABEL[countdown.stage]}${countdown.isRunning ? "" : " (paused)"}`,
   );
 
   const press = (action: () => void) => () => {
@@ -51,8 +41,8 @@ export function TimerWidget({ id, props }: Props) {
     action();
   };
 
-  useKeyboard((key) => {
-    if (!isActive || key.name !== "space") return;
+  useWidgetKeyboard((key) => {
+    if (key.name !== "space") return;
     press(countdown.isRunning ? countdown.pause : countdown.play)();
   });
 

@@ -9,7 +9,9 @@
     "compile": "bun build --compile src/index.tsx --outfile weeggi",
     "playground": "bun --watch playground/index.tsx",
     "gallery": "bun --watch src/ui/gallery.tsx",
-    "format": "bunx prettier --write src/**/*.{ts,tsx}",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p .",
+    "format": "bunx prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.ts\"",
     "prepare": "husky"
   },
   "devDependencies": {

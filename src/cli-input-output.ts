@@ -1,9 +1,11 @@
 import { parseArgs } from "util";
-import { type PomodoroConfig } from "./models/countdown";
 import { exportDraft } from "./services/drafts";
-import { loadLayout } from "./services/layout";
-import { parseLayout, validatePomodoro } from "./layout/parse";
-import { findWidget } from "./layout/types";
+import { loadLayout } from "./shell/layout/layoutService";
+import {
+  setTimerDefaults,
+  validatePomodoro,
+  type PomodoroConfig,
+} from "./widgets/timer/config";
 import { migrateConfigFolder, migrateLegacyDrafts } from "./migrate";
 
 export type CliInput = {
@@ -28,15 +30,18 @@ export async function args() {
   }
 
   // -p/-s/-l/-i are the defaults for every timer that does not set its own.
-  const timerDefaults = parsePomodoro(cliArgs);
-  const layout = parseLayout(await loadLayout(cliArgs.layout), timerDefaults);
+  setTimerDefaults(parsePomodoro(cliArgs));
 
-  const movedDrafts = await migrateLegacyDrafts(
-    findWidget(layout, "drafts")?.id,
-  );
+  const loaded = await loadLayout(cliArgs.layout);
+  notices.push(...loaded.notices);
+
+  const firstDrafts = loaded.layout.tabs
+    .flatMap((tab) => tab.widgets)
+    .find((w) => w.type === "drafts");
+  const movedDrafts = await migrateLegacyDrafts(firstDrafts?.id);
   if (movedDrafts) notices.push(movedDrafts);
 
-  return { layout, notices };
+  return { loaded, notices };
 }
 
 function parseCliArgs() {

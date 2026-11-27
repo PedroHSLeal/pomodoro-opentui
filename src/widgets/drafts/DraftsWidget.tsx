@@ -3,18 +3,22 @@ import {
   DraftEditor,
   type DraftEditorHandle,
   type LoadedDraft,
-} from "../components/DraftEditor";
-import { DraftExplorer } from "../components/DraftExplorer";
-import { NewDraftModal } from "../components/modals/NewDraft";
-import { DeleteDraftModal } from "../components/modals/DeleteDraft";
-import { Show } from "../ui/Show";
-import { DraftsProvider, useDrafts } from "../context/draftsContext";
-import { useIsActiveWidget } from "../context/focusContext";
-import { useDebounce } from "../hooks/useDebounce";
-import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
-import { useWidgetTopbar } from "../ui/WidgetContainer";
-import { SPACING, TOKENS } from "../ui/tokens";
-import type { DraftsProps } from "../layout/types";
+} from "./DraftEditor";
+import { DraftExplorer } from "./DraftExplorer";
+import { NewDraftModal } from "./NewDraftModal";
+import { DeleteDraftModal } from "./DeleteDraftModal";
+import { DraftsProvider, useDrafts } from "./draftsContext";
+import { Show } from "../../ui/Show";
+import { useDebounce } from "../../hooks/useDebounce";
+import { useWidgetBreakpoints } from "../../hooks/useWidgetBreakpoints";
+import { useWidgetTopbar } from "../../ui/WidgetContainer";
+import { SPACING, TOKENS } from "../../ui/tokens";
+import type { WidgetProps } from "../types";
+
+export type DraftsSettings = {
+  /** Draft opened when the widget starts; updated when another one is opened. */
+  file?: string;
+};
 
 type ModalState = { type: "new" } | { type: "delete"; name: string };
 
@@ -25,46 +29,50 @@ type ModalState = { type: "new" } | { type: "delete"; name: string };
  */
 const BREAKPOINTS = { noExplorer: { w: 40 }, compact: { w: 90 } };
 
-type Props = {
-  id: string;
-  props: DraftsProps;
-};
+type Props = WidgetProps<DraftsSettings>;
 
 /**
  * Editor + explorer pair. Each instance owns its drafts: its own folder
  * (widgets/drafts/<id>/), file list and open draft.
  */
-export function DraftsWidget({ id, props }: Props) {
+export function DraftsWidget(props: Props) {
   return (
-    <DraftsProvider widgetId={id}>
-      <DraftsWidgetBody id={id} props={props} />
+    <DraftsProvider widgetId={props.instanceId}>
+      <DraftsWidgetBody {...props} />
     </DraftsProvider>
   );
 }
 
-function DraftsWidgetBody({ id, props }: Props) {
+function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
   const drafts = useDrafts();
-  const isActive = useIsActiveWidget(id);
   const { noExplorer, compact } = useWidgetBreakpoints(BREAKPOINTS);
 
-  const [activeFile, setActiveFile] = useState<string | undefined>(props.file);
+  const [activeFile, setActiveFile] = useState<string | undefined>(
+    settings.file,
+  );
   const [loaded, setLoaded] = useState<LoadedDraft | null>(null);
   const [modal, setModal] = useState<ModalState | null>(null);
 
   const editorRef = useRef<DraftEditorHandle>(null);
   const isSaving = useRef(false);
 
+  // Remember the open draft in layout.json so it reopens next time.
+  const selectFile = (file: string | undefined) => {
+    setActiveFile(file);
+    if (file !== settings.file) updateSettings({ ...settings, file });
+  };
+
   const openFile = useCallback(
     async (file: string) => {
-      setActiveFile(file);
+      selectFile(file);
       setLoaded({ text: await drafts.readDraft(file) });
     },
-    [drafts.readDraft],
+    [drafts.readDraft, settings],
   );
 
   // Open the draft given in the layout (it is created on the first save).
   useEffect(() => {
-    if (props.file) openFile(props.file);
+    if (settings.file) openFile(settings.file);
   }, []);
 
   const saveDraft = useDebounce(() => {
@@ -79,7 +87,7 @@ function DraftsWidgetBody({ id, props }: Props) {
 
   const handleCreate = async (name: string) => {
     await drafts.writeDraft(name, "");
-    setActiveFile(name);
+    selectFile(name);
     setLoaded({ text: "" });
     setModal(null);
   };
@@ -87,7 +95,7 @@ function DraftsWidgetBody({ id, props }: Props) {
   const handleConfirmDelete = async () => {
     if (modal?.type !== "delete") return;
     await drafts.deleteDraft(modal.name);
-    setActiveFile(undefined);
+    selectFile(undefined);
     setLoaded({ text: "" });
     setModal(null);
   };
@@ -109,7 +117,7 @@ function DraftsWidgetBody({ id, props }: Props) {
           <DraftEditor
             ref={editorRef}
             loaded={loaded}
-            focused={isActive && modal === null}
+            focused={isFocused && modal === null}
             onEditorChange={saveDraft}
           />
         </box>
