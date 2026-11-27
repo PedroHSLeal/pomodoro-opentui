@@ -1,5 +1,6 @@
 import { createElement, type FunctionComponent } from "react";
-import { WidgetFrame } from "../widgets/WidgetFrame";
+import { WidgetContainer } from "../ui/WidgetContainer";
+import { SPACING } from "../ui/tokens";
 import { WIDGETS } from "../widgets/registry";
 import {
   isSplitNode,
@@ -20,7 +21,13 @@ export function LayoutRenderer({ node, parentDirection = "column" }: Props) {
 
   if (isSplitNode(node)) {
     return (
-      <box flexDirection={node.split} alignItems="stretch" {...sizing}>
+      <box
+        flexDirection={node.split}
+        alignItems="stretch"
+        // Borderless widgets are separated by the shell background (plan 02).
+        gap={SPACING.gap}
+        {...sizing}
+      >
         {node.children.map((child) => (
           <LayoutRenderer
             key={child.id}
@@ -40,14 +47,14 @@ export function LayoutRenderer({ node, parentDirection = "column" }: Props) {
 }
 
 function WidgetSlot({ node }: { node: WidgetNode }) {
-  const { component, framed } = WIDGETS[node.widget];
+  const { component, title } = WIDGETS[node.widget];
   // The registry is keyed by widget type, so props always match the component.
   const widget = component as FunctionComponent<{ id: string; props: unknown }>;
 
   return (
-    <WidgetFrame id={node.id} framed={framed}>
+    <WidgetContainer id={node.id} defaultTitle={title}>
       {createElement(widget, { id: node.id, props: node.props })}
-    </WidgetFrame>
+    </WidgetContainer>
   );
 }
 

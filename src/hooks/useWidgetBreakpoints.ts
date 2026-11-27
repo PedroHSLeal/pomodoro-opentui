@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { useWidgetSize } from "../widgets/WidgetFrame";
+import { useWidgetSize } from "../ui/WidgetContainer";
 
 type Size = { w?: number; h?: number };
 
 /**
  * Same contract as the old terminal-based breakpoints, but measured against
- * the current widget: a breakpoint is `true` when the widget is smaller than
+ * the current widget content area: a breakpoint is `true` when the widget is smaller than
  * the given width or height.
  */
 export function useWidgetBreakpoints<T extends string>(

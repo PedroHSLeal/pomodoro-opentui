@@ -24,9 +24,9 @@ $HOME/.config/weeggi/
 
 If you used the app before the rename, the first run moves `~/.config/pomodoro/` there and puts your old drafts into the first drafts widget, and prints a short notice when it does.
 
-The interface is made of independent **widgets**:
+The interface is made of independent **widgets**. Each one has a blue topbar with its name and status (e.g. `⠿ ● Pomodoro · Short break (paused)`) above a gray body:
 
-1. **Timer** (`timer`) — An optional title, the current session, and controls to start, pause, and reset it.
+1. **Timer** (`timer`) — The countdown and controls to start, pause, and reset it. The topbar shows its title and the current session.
 2. **Drafts** (`drafts`) — A simple text editor plus an explorer listing your saved drafts.
 
 You can put as many widgets as you want on the screen (see [Layout](#layout)). Each one has its own state: every timer runs its own countdown, and every drafts widget has its own drafts.
@@ -131,17 +131,17 @@ Widget props:
 
 | Widget | Prop | Description |
 |---|---|---|
-| `timer` | `title` | Text shown above the countdown |
+| `timer` | `title` | Name shown in the topbar (default `Timer`) |
 | `timer` | `pomodoro`, `shortBreak`, `longBreak`, `longBreakInterval` | Override the command-line defaults for this timer |
 | `drafts` | `file` | Draft opened on start (created on the first save if it does not exist) |
 
-A full timer (title, countdown and buttons) needs 15 rows. Invalid layouts are reported with the path of the wrong field, e.g. `$.children[0].props.pomodoro must be a positive integer, got -1`.
+A full timer (topbar, countdown and buttons) needs 11 rows. Invalid layouts are reported with the path of the wrong field, e.g. `$.children[0].props.pomodoro must be a positive integer, got -1`.
 
 Each drafts widget has its own drafts, stored in `~/.config/weeggi/widgets/drafts/<id>/`. The presets use the id `w_drafts`, so `default` and `drafts` show the same drafts.
 
 ## Keyboard
 
-Widgets react to the keyboard only while they are **active** (highlighted border). Click a widget to activate it.
+Widgets react to the keyboard only while they are **active**: a lighter topbar with a `●` before the title. Click a widget to activate it.
 
 | Key | Action |
 |---|---|
@@ -169,7 +169,13 @@ Only `<file>` and `<widget id>/<file>` are accepted (no other paths).
 
 ## Compact Mode
 
-Each widget adapts to the space it gets. A timer drops its title, then its buttons, and then switches to a smaller font. A drafts widget is hidden when there is no room for it. Use `Space` on the active timer when its buttons are hidden.
+Each widget adapts to the space it gets. A timer drops its buttons, then switches to a smaller font. A drafts widget hides its explorer when it is narrow. Use `Space` on the active timer when its buttons are hidden.
+
+Click `▾` in a widget's topbar to collapse it to the topbar; `▸` expands it again.
+
+## Design Gallery
+
+`bun run gallery` opens a screen with every widget state (default, focused, actions, collapsed, error, loading) and every component (buttons, list, text and surfaces), for reviewing the design. The colours are defined in `src/ui/tokens.ts`.
 
 ## Build from Source
 

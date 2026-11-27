@@ -1,23 +1,29 @@
 import { useMemo } from "react";
 import { useKeyboard } from "@opentui/react";
-import { useCountdown } from "../hooks/useCountdown";
+import { TimerStage, useCountdown } from "../hooks/useCountdown";
 import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
 import { useIsActiveWidget } from "../context/focusContext";
-import { Button } from "../components/Button";
-import { Show } from "../components/Show";
+import { Button } from "../ui/Button";
+import { Show } from "../ui/Show";
+import { useWidgetTopbar } from "../ui/WidgetContainer";
+import { SPACING, TOKENS } from "../ui/tokens";
 import { play } from "../audio";
-import { PALETTE } from "../color";
 import type { TimerProps } from "../layout/types";
 
 /**
- * Minimum outer size (border included) for each part of the timer.
- * title: 2 rows, time ("block" font): 6 rows x 37 cols, buttons: 1 row,
- * plus the inner padding, gaps and the frame border.
+ * Minimum content size (inside the body padding) for each part of the timer:
+ * time in the "block" font = 6 rows x 37 cols, + 1 gap + 1 row of buttons.
+ * With the topbar and body padding, a full timer needs 11 rows.
  */
 const BREAKPOINTS = {
-  noTitle: { h: 15 },
-  noButtons: { h: 12 },
-  smallFont: { w: 43, h: 10 },
+  noButtons: { h: 8 },
+  smallFont: { w: 37, h: 6 },
+};
+
+const STAGE_LABEL: Record<TimerStage, string> = {
+  [TimerStage.POMODORO]: "Focus",
+  [TimerStage.SHORT_BREAK]: "Short break",
+  [TimerStage.LONG_BREAK]: "Long break",
 };
 
 type Props = {
@@ -26,7 +32,6 @@ type Props = {
 };
 
 export function TimerWidget({ id, props }: Props) {
-  const { title } = props;
   // Stable reference: useCountdown rebuilds its callbacks when config changes.
   const config = useMemo(() => {
     const { title: _, ...rest } = props;
@@ -34,86 +39,55 @@ export function TimerWidget({ id, props }: Props) {
   }, [props]);
   const countdown = useCountdown(config);
   const isActive = useIsActiveWidget(id);
-  const { noTitle, noButtons, smallFont } = useWidgetBreakpoints(BREAKPOINTS);
+  const { noButtons, smallFont } = useWidgetBreakpoints(BREAKPOINTS);
 
-  const showTitle = title !== undefined && !noTitle;
+  // The topbar says which timer this is and what it is doing.
+  useWidgetTopbar(
+    `${props.title ?? "Timer"} · ${STAGE_LABEL[countdown.stage]}${countdown.isRunning ? "" : " (paused)"}`,
+  );
 
-  const toggle = () => {
+  const press = (action: () => void) => () => {
     play("click");
-    if (countdown.isRunning) countdown.pause();
-    else countdown.play();
+    action();
   };
 
   useKeyboard((key) => {
-    if (isActive && key.name === "space") toggle();
+    if (!isActive || key.name !== "space") return;
+    press(countdown.isRunning ? countdown.pause : countdown.play)();
   });
 
   return (
     <box
-      backgroundColor={PALETTE.DARK_GRAY}
-      padding={smallFont ? 0 : 1}
       flexDirection="column"
       justifyContent="center"
       alignItems="stretch"
       flexGrow={1}
-      gap={1}
+      gap={SPACING.gap}
     >
-      <Show when={showTitle}>
-        <box justifyContent="center" alignItems="center" flexShrink={0}>
-          <ascii-font text={title ?? ""} font="tiny" />
-        </box>
-      </Show>
-
       <box justifyContent="center" alignItems="center" flexShrink={0}>
         <ascii-font
           text={countdown.formattedTime}
           font={smallFont ? "tiny" : "block"}
+          color={countdown.isRunning ? TOKENS.primary : TOKENS.text.muted}
         />
       </box>
 
       <Show when={!noButtons}>
-        <box
-          flexDirection="row"
-          justifyContent="space-evenly"
-          gap={1}
-          flexShrink={0}
-        >
+        <box flexDirection="row" gap={SPACING.gap} flexShrink={0}>
           <Button
-            content="Play"
-            color={PALETTE.WHITE}
-            backgroundColor={PALETTE.GRAY}
-            hoverBackground={PALETTE.GREEN}
-            flexGrow={1}
-            justifyContent="center"
-            onMouseDown={() => {
-              play("click");
-              countdown.play();
-            }}
+            label="Play"
+            variant="primary"
+            grow
+            disabled={countdown.isRunning}
+            onPress={press(countdown.play)}
           />
           <Button
-            content="Stop"
-            color={PALETTE.WHITE}
-            backgroundColor={PALETTE.GRAY}
-            hoverBackground={PALETTE.RED}
-            flexGrow={1}
-            justifyContent="center"
-            onMouseDown={() => {
-              play("click");
-              countdown.pause();
-            }}
+            label="Stop"
+            grow
+            disabled={!countdown.isRunning}
+            onPress={press(countdown.pause)}
           />
-          <Button
-            content="Reset"
-            color={PALETTE.WHITE}
-            backgroundColor={PALETTE.GRAY}
-            hoverBackground={PALETTE.BLUE}
-            flexGrow={1}
-            justifyContent="center"
-            onMouseDown={() => {
-              play("click");
-              countdown.reset();
-            }}
-          />
+          <Button label="Reset" grow onPress={press(countdown.reset)} />
         </box>
       </Show>
     </box>

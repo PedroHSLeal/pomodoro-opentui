@@ -3,7 +3,7 @@ import { FocusProvider } from "./context/focusContext";
 import { useConsoleOverlay } from "./hooks/useConsoleOverlay";
 import { LayoutRenderer } from "./layout/LayoutRenderer";
 import { collectWidgetIds, type LayoutNode } from "./layout/types";
-import { PALETTE } from "./color";
+import { TOKENS } from "./ui/tokens";
 
 type Props = {
   layout: LayoutNode;
@@ -18,7 +18,7 @@ export function App({ layout }: Props) {
     <Suspense>
       <FocusProvider widgetIds={widgetIds}>
         <box
-          backgroundColor={PALETTE.BLACK}
+          backgroundColor={TOKENS.shell.background}
           flexDirection="column"
           alignItems="stretch"
           flexGrow={1}

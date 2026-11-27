@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–1 done (widgets, focus, per-widget size; rename, migration, per-widget drafts).
+> Status: **in progress** — phases 0–2 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal

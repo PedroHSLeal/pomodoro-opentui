@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, type RefObject } from "react";
 import type { ScrollBoxRenderable, TextareaRenderable } from "@opentui/core";
+import { TOKENS } from "../ui/tokens";
 
 export type DraftEditorHandle = {
   content: () => string;
@@ -57,6 +58,13 @@ export function DraftEditor({
         <textarea
           ref={textAreaRef}
           wrapMode="none"
+          placeholder="Open or create a draft to start writing"
+          placeholderColor={TOKENS.text.muted}
+          textColor={TOKENS.primary}
+          focusedTextColor={TOKENS.primary}
+          cursorColor={TOKENS.primary}
+          selectionBg={TOKENS.primary}
+          selectionFg={TOKENS.onPrimary}
           onKeyDown={() => {
             onEditorChange();
           }}

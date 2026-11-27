@@ -1,22 +1,18 @@
 import { useState } from "react";
-import { RGBA } from "@opentui/core";
-import { Button } from "./Button";
-import { PALETTE } from "../color";
-import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
+import { Button } from "../ui/Button";
+import { SPACING, TOKENS } from "../ui/tokens";
 
 export type DraftExplorerProps = {
   files: string[];
   activeFile: string | undefined;
+  /** Short button labels for narrow widgets. */
+  compact: boolean;
   onSelect: (file: string) => void;
   onNew: () => void;
   onDelete: () => void;
 };
 
-const ACTIVE_COLOR = RGBA.fromHex("#D6DB23");
-
-/** The explorer takes 30% of the drafts widget, so this keeps the labels fitting. */
-const BREAKPOINTS = { sm: { w: 120 } };
-
+/** List item (plan 02): hover = surface, selected = primary / onPrimary. */
 function FileItem({
   name,
   active,
@@ -28,26 +24,23 @@ function FileItem({
 }) {
   const [hovered, setHovered] = useState(false);
 
-  const bg = active || hovered ? ACTIVE_COLOR : "transparent";
-  const fg = active ? PALETTE.BLACK : PALETTE.WHITE;
-
-  const onMouseOver = () => {
-    setHovered(true);
-  };
-  const onMouseOut = () => {
-    setHovered(false);
-  };
+  const bg = active
+    ? TOKENS.primary
+    : hovered
+      ? TOKENS.container.surface
+      : "transparent";
+  const fg = active ? TOKENS.onPrimary : TOKENS.primary;
 
   return (
     <text
       id={name}
-      content={name}
+      content={` ${name}`}
       bg={bg}
       fg={fg}
       wrapMode="none"
       onMouseDown={onSelect}
-      onMouseOver={onMouseOver}
-      onMouseOut={onMouseOut}
+      onMouseOver={() => setHovered(true)}
+      onMouseOut={() => setHovered(false)}
     />
   );
 }
@@ -55,38 +48,36 @@ function FileItem({
 export function DraftExplorer({
   files,
   activeFile,
+  compact,
   onSelect,
   onNew,
   onDelete,
 }: DraftExplorerProps) {
-  const { sm } = useWidgetBreakpoints(BREAKPOINTS);
-  const newLabel = sm ? " NEW " : " NEW DRAFT ";
-  const deleteLabel = sm ? " DEL " : " DELETE DRAFT ";
-
   return (
-    <box gap={1}>
-      <box flexDirection="row" justifyContent="flex-start">
+    <box flexDirection="column" flexGrow={1} gap={SPACING.gap}>
+      <box flexDirection="row" gap={SPACING.gap} flexShrink={0}>
+        <Button label={compact ? "New" : "New draft"} onPress={onNew} />
         <Button
-          content={newLabel}
-          hoverBackground={PALETTE.BLUE}
-          onMouseDown={onNew}
-        />
-        <Button
-          content={deleteLabel}
-          hoverBackground={PALETTE.RED}
-          onMouseDown={onDelete}
+          label={compact ? "Delete" : "Delete draft"}
+          variant="danger"
+          disabled={activeFile === undefined}
+          onPress={onDelete}
         />
       </box>
-      <scrollbox scrollX scrollY>
-        {files.map((name) => (
-          <FileItem
-            key={name}
-            name={name}
-            active={name === activeFile}
-            onSelect={() => onSelect(name)}
-          />
-        ))}
-      </scrollbox>
+      {files.length === 0 ? (
+        <text fg={TOKENS.text.muted} content="No drafts yet" />
+      ) : (
+        <scrollbox scrollX scrollY flexGrow={1}>
+          {files.map((name) => (
+            <FileItem
+              key={name}
+              name={name}
+              active={name === activeFile}
+              onSelect={() => onSelect(name)}
+            />
+          ))}
+        </scrollbox>
+      )}
     </box>
   );
 }

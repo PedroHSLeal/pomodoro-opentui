@@ -7,22 +7,23 @@ import {
 import { DraftExplorer } from "../components/DraftExplorer";
 import { NewDraftModal } from "../components/modals/NewDraft";
 import { DeleteDraftModal } from "../components/modals/DeleteDraft";
-import { Show } from "../components/Show";
+import { Show } from "../ui/Show";
 import { DraftsProvider, useDrafts } from "../context/draftsContext";
 import { useIsActiveWidget } from "../context/focusContext";
 import { useDebounce } from "../hooks/useDebounce";
 import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
-import { borderColorFor } from "./WidgetFrame";
-import { PALETTE } from "../color";
+import { useWidgetTopbar } from "../ui/WidgetContainer";
+import { SPACING, TOKENS } from "../ui/tokens";
 import type { DraftsProps } from "../layout/types";
 
 type ModalState = { type: "new" } | { type: "delete"; name: string };
 
 /**
- * Below this size the panels are just broken borders, so they are hidden.
- * Hidden, not unmounted: the editor keeps its unsaved text.
+ * Content widths: below `noExplorer` only the editor is shown (hidden, not
+ * unmounted, so nothing is lost); below `compact` the explorer uses short
+ * button labels.
  */
-const BREAKPOINTS = { hidden: { w: 30, h: 6 } };
+const BREAKPOINTS = { noExplorer: { w: 40 }, compact: { w: 90 } };
 
 type Props = {
   id: string;
@@ -44,7 +45,7 @@ export function DraftsWidget({ id, props }: Props) {
 function DraftsWidgetBody({ id, props }: Props) {
   const drafts = useDrafts();
   const isActive = useIsActiveWidget(id);
-  const { hidden } = useWidgetBreakpoints(BREAKPOINTS);
+  const { noExplorer, compact } = useWidgetBreakpoints(BREAKPOINTS);
 
   const [activeFile, setActiveFile] = useState<string | undefined>(props.file);
   const [loaded, setLoaded] = useState<LoadedDraft | null>(null);
@@ -95,43 +96,32 @@ function DraftsWidgetBody({ id, props }: Props) {
     if (activeFile) setModal({ type: "delete", name: activeFile });
   };
 
-  const borderColor = borderColorFor(isActive);
+  useWidgetTopbar(activeFile ? `Drafts · ${activeFile}` : "Drafts");
 
   return (
-    <box flexDirection="column" flexGrow={1} visible={!hidden}>
-      <box flexDirection="row" flexGrow={1}>
+    <box flexDirection="column" flexGrow={1}>
+      <box flexDirection="row" flexGrow={1} gap={SPACING.gap}>
         <box
-          title=" Editor "
-          borderStyle="rounded"
-          borderColor={borderColor}
-          width="70%"
-          paddingX={1}
+          flexGrow={1}
+          flexShrink={1}
+          backgroundColor={TOKENS.container.surface}
         >
-          <box backgroundColor={PALETTE.DARK_GRAY} padding={1} flexGrow={1}>
-            <DraftEditor
-              ref={editorRef}
-              loaded={loaded}
-              focused={isActive && modal === null}
-              onEditorChange={saveDraft}
-            />
-          </box>
+          <DraftEditor
+            ref={editorRef}
+            loaded={loaded}
+            focused={isActive && modal === null}
+            onEditorChange={saveDraft}
+          />
         </box>
-        <box
-          title=" Explorer "
-          borderStyle="rounded"
-          borderColor={borderColor}
-          width="30%"
-          paddingX={1}
-        >
-          <box backgroundColor={PALETTE.DARK_GRAY} padding={1} flexGrow={1}>
-            <DraftExplorer
-              files={drafts.files}
-              activeFile={activeFile}
-              onSelect={openFile}
-              onNew={() => setModal({ type: "new" })}
-              onDelete={openDelete}
-            />
-          </box>
+        <box width="30%" flexShrink={0} visible={!noExplorer}>
+          <DraftExplorer
+            files={drafts.files}
+            activeFile={activeFile}
+            compact={compact}
+            onSelect={openFile}
+            onNew={() => setModal({ type: "new" })}
+            onDelete={openDelete}
+          />
         </box>
       </box>
       <Show when={modal?.type === "new"}>

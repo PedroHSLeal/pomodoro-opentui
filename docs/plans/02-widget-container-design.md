@@ -1,6 +1,6 @@
 # Plan: Widget Container Design Guide
 
-> Status: **planned** — phase 2 of [01-widget-shell.md](./01-widget-shell.md).
+> Status: **done** (phase 2 of [01-widget-shell.md](./01-widget-shell.md)), except the items under [Not done yet](#not-done-yet).
 > Build this before the grid, tabs and drag and drop: the shell's drag handle,
 > resize corner, focus state and actions all live in the container.
 
@@ -173,3 +173,35 @@ keeps focus visible.
 - No `borderStyle` and no raw colour values inside widget code.
 - Both current views render inside `WidgetContainer` with blue topbar, gray body, white primary controls.
 - All states in the table above are visible in the playground.
+
+## Implementation notes
+
+- Tokens: `src/ui/tokens.ts` (`TOKENS`, `SPACING`); `src/color.ts` is gone.
+- Container: `src/ui/WidgetContainer.tsx`. Widgets set their topbar with
+  `useWidgetTopbar(title, actions)` and read their content size with
+  `useWidgetSize()`. It also catches widget errors (red topbar + Reload) and
+  shows "Loading…" while a widget suspends. `defaultCollapsed` is the hook for
+  persisting the collapsed state in phase 3.
+- `Button` takes `variant: "primary" | "secondary" | "danger"` and `disabled`.
+  The timer's Play is primary and disabled while running; Stop is disabled
+  while paused. The time is white while running, muted while paused.
+- The timer title moved from the body into the topbar, so a full timer needs
+  11 rows instead of 15.
+- Dialogs (`src/ui/Modal.tsx`) are drawn like a container: topbar with the
+  dialog title, gray body.
+- Gallery: `bun run gallery` (`src/ui/gallery.tsx`), not the `playground`
+  script, because `playground/` is git-ignored.
+
+## Not done yet
+
+- **Dragging state** (dimmed body) and the resize corner: built with drag and
+  drop in phase 6, since nothing drags yet.
+- **`×` close and `⚙` settings** actions: phase 7 (add/remove) and later.
+- **Low-colour fallback** (16-colour palette): needs tokens that react to
+  `renderer.capabilities.rgb`, which is only known some time after start-up.
+  The `●` focus marker already keeps focus visible without colour.
+- **Hover-only grip**: the `⠿` grip is always shown; hover lightens the topbar.
+- **Shell-level modal overlay**: dialogs still cover only their widget; moving
+  them to the shell needs `useWidgetModal()` (plan 01).
+- **Screenshots** in `docs/` of the new look.
+

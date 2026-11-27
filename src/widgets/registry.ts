@@ -5,8 +5,8 @@ import { DraftsWidget } from "./DraftsWidget";
 
 export type WidgetDefinition<K extends WidgetType> = {
   component: FunctionComponent<{ id: string; props: WidgetPropsMap[K] }>;
-  /** Whether WidgetFrame draws the widget's border (see WidgetFrame). */
-  framed: boolean;
+  /** Topbar title until the widget sets its own (useWidgetTopbar). */
+  title: string;
 };
 
 /**
@@ -15,6 +15,6 @@ export type WidgetDefinition<K extends WidgetType> = {
  * layout/types.ts and layout/parse.ts.
  */
 export const WIDGETS: { [K in WidgetType]: WidgetDefinition<K> } = {
-  timer: { component: TimerWidget, framed: true },
-  drafts: { component: DraftsWidget, framed: false },
+  timer: { component: TimerWidget, title: "Timer" },
+  drafts: { component: DraftsWidget, title: "Drafts" },
 };

@@ -12,7 +12,7 @@ export const PRESETS = {
       {
         id: "w_timer",
         widget: "timer",
-        size: 15,
+        size: 11,
         props: { title: "Pomodoro" },
       },
       { id: "w_drafts", widget: "drafts" },

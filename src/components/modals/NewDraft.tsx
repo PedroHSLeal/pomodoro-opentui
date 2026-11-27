@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Modal } from "../Modal";
-import { Button } from "../Button";
-import { PALETTE } from "../../color";
+import { Modal } from "../../ui/Modal";
+import { Button } from "../../ui/Button";
+import { TOKENS } from "../../ui/tokens";
 
 export type NewDraftModalProps = {
   defaultName: string;
@@ -22,18 +22,23 @@ export function NewDraftModal({
   };
 
   return (
-    <Modal>
-      <text content="New Draft" />
+    <Modal title="New draft">
+      <text fg={TOKENS.text.muted} content="File name" />
       <input
         placeholder={defaultName}
         onInput={setName}
         onSubmit={handleSubmit}
         focused
-        textColor={PALETTE.WHITE}
+        backgroundColor={TOKENS.container.surface}
+        focusedBackgroundColor={TOKENS.container.surface}
+        textColor={TOKENS.primary}
+        focusedTextColor={TOKENS.primary}
+        placeholderColor={TOKENS.text.muted}
+        cursorColor={TOKENS.primary}
       />
-      <box flexDirection="row" gap={2} justifyContent="flex-end">
-        <Button content="Cancel" onMouseDown={onCancel} />
-        <Button content="Submit" onMouseDown={handleSubmit} />
+      <box flexDirection="row" gap={1} justifyContent="flex-end">
+        <Button label="Cancel" onPress={onCancel} />
+        <Button label="Create" variant="primary" onPress={handleSubmit} />
       </box>
     </Modal>
   );
