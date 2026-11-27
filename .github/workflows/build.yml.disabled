@@ -1,0 +1,45 @@
+name: Build
+
+# Só roda quando disparado manualmente pela aba "Actions" do GitHub
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x64
+            bin: pomodoro-tui
+          - os: macos-latest
+            name: macos-arm64
+            bin: pomodoro-tui
+          - os: windows-latest
+            name: windows-x64
+            bin: pomodoro-tui.exe
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Compile
+        run: bun run compile
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pomodoro-tui-${{ matrix.name }}
+          path: ${{ matrix.bin }}
+          if-no-files-found: error

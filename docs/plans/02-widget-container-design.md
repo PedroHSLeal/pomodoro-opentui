@@ -1,8 +1,8 @@
 # Plan: Widget Container Design Guide
 
-> Status: **planned** — not started.
-> Related: [01-widget-shell.md](./01-widget-shell.md). Build this first: the shell's
-> drag handle, focus state and actions all live in the container.
+> Status: **planned** — phase 2 of [01-widget-shell.md](./01-widget-shell.md).
+> Build this before the grid, tabs and drag and drop: the shell's drag handle,
+> resize corner, focus state and actions all live in the container.
 
 ## Goal
 
@@ -33,7 +33,7 @@ no matter who wrote them:
 |---|---|
 | Topbar | Height 1 row, `paddingX={1}`, background `container.topbar`. Left: drag grip `⠿` + title (bold). Right: action icons, separated by 2 spaces. |
 | Body | Background `container.body`, `paddingX={2}`, `paddingY={1}`. |
-| Gap between widgets | 1 row, shell background showing through. |
+| Gap between widgets | 1 cell (row and column), shell background showing through. |
 | Corners/borders | None. Do not use `borderStyle` or `title` on boxes inside widgets either; nest sections with `container.surface`. |
 
 ## Colour tokens
@@ -93,7 +93,8 @@ Widgets use tokens only — no `RGBA.fromInts` inside `src/widgets/`.
 | Hover (mouse over topbar) | `container.topbarFocused`, grip shown | unchanged |
 | Focused | `container.topbarFocused`, title gets a `●` marker before it | unchanged |
 | Dragging (source) | unchanged | text switches to `text.disabled` (dimmed) |
-| Drop target | — | 1-row `dragIndicator` line above/below |
+| Drop target | — | ghost outline of the target cells |
+| Collapsed | normal, `▸` action | hidden |
 | Error (widget crashed) | `danger` | message in white + "Reload" button |
 | Loading | normal | `text.muted` "Loading…" centred |
 
@@ -123,7 +124,7 @@ Mapping today's UI:
 ## Topbar actions
 
 - Icons are single-width characters, `container.topbarText`, hover = `onPrimary` on `primary`.
-- Order from right: `×` close (always last), `⚙` settings, then widget-specific actions.
+- Order from right: `×` close (always last), `⚙` settings (also holds resize for terminals without `Ctrl+Shift+arrows`), `▾` collapse, then widget-specific actions.
 - Max 4 actions; extra actions go into a `⋯` menu.
 - Title truncates with `…` before actions shrink.
 
@@ -134,9 +135,23 @@ Mapping today's UI:
 
 ## Small terminals
 
-- Below 6 rows of available body: hide the body, show only the topbar (collapsed); click/enter expands.
-- Topbar always visible so the widget can still be found, moved and closed.
-- Container width < 30 columns: hide action icons except `×` and `⋯`.
+The grid (plan 01) never shrinks a widget below its `minW`/`minH`: the grid
+scrolls instead, and below 50 columns it stacks widgets in one column. So the
+container has **no automatic collapse and no automatic icon hiding**.
+
+- **Manual collapse:** a `▾` action in the topbar collapses the widget to its
+  topbar (1 row); `▸` expands it. The collapsed state is saved per widget.
+- The topbar is always visible, so a widget can still be found, moved and closed.
+- Widgets still adapt their own content to their size (e.g. the timer drops its
+  title, then its buttons, then switches to the small font).
+
+## Grid affordances
+
+- **Drag handle:** the whole topbar (the `⠿` grip is the visual hint).
+- **Resize corner:** the bottom-right cell of the body shows `◢` in `text.muted`
+  on hover/focus; dragging it resizes the widget.
+- **Ghost outline** while dragging/resizing: the target cells drawn with
+  `dragIndicator` corners on `shell.background`.
 
 ## Low-colour terminals
 

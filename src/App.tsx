@@ -1,55 +1,35 @@
+import { Suspense, useMemo } from "react";
 import { DraftsProvider } from "./context/draftsContext";
-import { ConfigProvider } from "./context/configContext";
-import { useDimensionsBreakpoints } from "./hooks/useDimensionsBreakpoints";
+import { FocusProvider } from "./context/focusContext";
 import { useConsoleOverlay } from "./hooks/useConsoleOverlay";
-import { PomodoroView } from "./views/PomodoroView";
-import { DraftsView } from "./views/DraftsView";
+import { LayoutRenderer } from "./layout/LayoutRenderer";
+import { collectWidgetIds, type LayoutNode } from "./layout/types";
 import { PALETTE } from "./color";
-import { Suspense } from "react";
-import { Show } from "./components/Show";
-import type { PomodoroConfig } from "./models/countdown";
 
 type Props = {
-  config: PomodoroConfig;
-  title: string | undefined;
-  showOnly: string | undefined;
+  layout: LayoutNode;
 };
 
-export function App({ config, title, showOnly }: Props) {
-  const { sm } = useDimensionsBreakpoints({ sm: { h: 20 } });
-
-  const showOnlyPomodoro = !showOnly || showOnly == "pomodoro";
-  const showOnlyDrafts = !showOnly || showOnly == "drafts";
+export function App({ layout }: Props) {
+  const widgetIds = useMemo(() => collectWidgetIds(layout), [layout]);
 
   useConsoleOverlay();
 
   return (
     <Suspense>
-      <ConfigProvider config={config}>
-        <DraftsProvider>
+      <DraftsProvider>
+        <FocusProvider widgetIds={widgetIds}>
           <box
             backgroundColor={PALETTE.BLACK}
             flexDirection="column"
-            justifyContent="flex-start"
             alignItems="stretch"
+            flexGrow={1}
             padding={1}
           >
-            <Show when={!sm}>
-              <box justifyContent="center" alignItems="center" flexShrink={0}>
-                <ascii-font text={title ?? "Pomodoro"} font="tiny" />
-              </box>
-            </Show>
-
-            <Show when={showOnlyPomodoro}>
-              <PomodoroView />
-            </Show>
-
-            <Show when={showOnlyDrafts && !sm}>
-              <DraftsView />
-            </Show>
+            <LayoutRenderer node={layout} />
           </box>
-        </DraftsProvider>
-      </ConfigProvider>
+        </FocusProvider>
+      </DraftsProvider>
     </Suspense>
   );
 }

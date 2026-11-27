@@ -2,6 +2,7 @@
   "name": "pomodoro-opentui",
   "type": "module",
   "main": "src/index.tsx",
+  "version": "1.0.0",
   "scripts": {
     "dev": "bun --watch src/index.tsx",
     "start": "bun src/index.tsx",

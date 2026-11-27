@@ -5,13 +5,17 @@ import {
   useEffect,
   useMemo,
   useReducer,
+  useRef,
   type ReactNode,
 } from "react";
 import { draftService } from "../services/drafts";
 
+/**
+ * Shared list of draft files + file I/O. Which draft is open is NOT stored
+ * here: every drafts widget keeps its own active file.
+ */
 type DraftsState = {
   files: string[];
-  activeFile: string | undefined;
   error: Error | null;
 };
 
@@ -19,7 +23,6 @@ type DraftsAction =
   | { type: "SET_FILES"; files: string[] }
   | { type: "ADD_FILE"; file: string }
   | { type: "REMOVE_FILE"; file: string }
-  | { type: "SET_ACTIVE"; file: string | undefined }
   | { type: "SET_ERROR"; error: Error | null };
 
 function reducer(state: DraftsState, action: DraftsAction): DraftsState {
@@ -31,14 +34,7 @@ function reducer(state: DraftsState, action: DraftsAction): DraftsState {
         ? state
         : { ...state, files: [...state.files, action.file] };
     case "REMOVE_FILE":
-      return {
-        ...state,
-        files: state.files.filter((f) => f !== action.file),
-        activeFile:
-          state.activeFile === action.file ? undefined : state.activeFile,
-      };
-    case "SET_ACTIVE":
-      return { ...state, activeFile: action.file };
+      return { ...state, files: state.files.filter((f) => f !== action.file) };
     case "SET_ERROR":
       return { ...state, error: action.error };
     default:
@@ -48,8 +44,8 @@ function reducer(state: DraftsState, action: DraftsAction): DraftsState {
 
 type DraftsContext = {
   files: string[];
-  activeFile: string | undefined;
-  writeDraft: (fileName: string, content: string) => Promise<string>;
+  error: Error | null;
+  writeDraft: (fileName: string, content: string) => Promise<void>;
   deleteDraft: (fileName: string) => Promise<void>;
   readDraft: (fileName: string) => Promise<string>;
 };
@@ -57,11 +53,10 @@ type DraftsContext = {
 const DraftsContext = createContext<DraftsContext | null>(null);
 
 export function DraftsProvider({ children }: { children: ReactNode }) {
-  const draftsService = draftService();
+  const draftsService = useRef(draftService()).current;
 
   const [state, dispatch] = useReducer(reducer, {
     files: [],
-    activeFile: undefined,
     error: null,
   });
 
@@ -79,21 +74,18 @@ export function DraftsProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       handleError(err);
     }
-  }, [handleError]);
+  }, [draftsService, handleError]);
 
   const writeDraft = useCallback(
     async (fileName: string, content: string) => {
       try {
         await draftsService.writeDraft(fileName, content);
         dispatch({ type: "ADD_FILE", file: fileName });
-        dispatch({ type: "SET_ACTIVE", file: fileName });
-        return "";
       } catch (err) {
         handleError(err);
-        return "";
       }
     },
-    [handleError, state.files],
+    [draftsService, handleError],
   );
 
   const deleteDraft = useCallback(
@@ -105,20 +97,19 @@ export function DraftsProvider({ children }: { children: ReactNode }) {
         handleError(err);
       }
     },
-    [handleError],
+    [draftsService, handleError],
   );
 
   const readDraft = useCallback(
     async (fileName: string) => {
       try {
-        dispatch({ type: "SET_ACTIVE", file: fileName });
         return await draftsService.readDraft(fileName);
       } catch (err) {
         handleError(err);
         return "";
       }
     },
-    [handleError],
+    [draftsService, handleError],
   );
 
   useEffect(() => {
@@ -128,20 +119,12 @@ export function DraftsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<DraftsContext>(
     () => ({
       files: state.files,
-      activeFile: state.activeFile,
       error: state.error,
       writeDraft,
       deleteDraft,
       readDraft,
     }),
-    [
-      state.files,
-      state.activeFile,
-      state.error,
-      writeDraft,
-      deleteDraft,
-      readDraft,
-    ],
+    [state.files, state.error, writeDraft, deleteDraft, readDraft],
   );
 
   return <DraftsContext value={value}>{children}</DraftsContext>;

@@ -29,8 +29,14 @@ export function loadAllSounds() {
   }
 }
 
+/** Sound is cosmetic: a missing device or unloaded sound must not break the UI. */
 export function play(source: Sounds) {
-  if (audio.isStarted()) {
-    audio.play(SOUNDS[source].id!);
+  const id = SOUNDS[source].id;
+  if (id === null || !audio.isStarted()) return;
+
+  try {
+    audio.play(id);
+  } catch {
+    // ignore
   }
 }

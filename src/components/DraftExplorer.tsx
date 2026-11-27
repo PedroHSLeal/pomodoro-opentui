@@ -2,8 +2,7 @@ import { useState } from "react";
 import { RGBA } from "@opentui/core";
 import { Button } from "./Button";
 import { PALETTE } from "../color";
-import { useDimensionsBreakpoints } from "../hooks/useDimensionsBreakpoints";
-import { useTerminalDimensions } from "@opentui/react";
+import { useWidgetBreakpoints } from "../hooks/useWidgetBreakpoints";
 
 export type DraftExplorerProps = {
   files: string[];
@@ -15,6 +14,9 @@ export type DraftExplorerProps = {
 
 const ACTIVE_COLOR = RGBA.fromHex("#D6DB23");
 
+/** The explorer takes 30% of the drafts widget, so this keeps the labels fitting. */
+const BREAKPOINTS = { sm: { w: 120 } };
+
 function FileItem({
   name,
   active,
@@ -25,7 +27,6 @@ function FileItem({
   onSelect: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const { width } = useTerminalDimensions();
 
   const bg = active || hovered ? ACTIVE_COLOR : "transparent";
   const fg = active ? PALETTE.BLACK : PALETTE.WHITE;
@@ -58,7 +59,7 @@ export function DraftExplorer({
   onNew,
   onDelete,
 }: DraftExplorerProps) {
-  const { sm } = useDimensionsBreakpoints({ sm: { w: 120 } });
+  const { sm } = useWidgetBreakpoints(BREAKPOINTS);
   const newLabel = sm ? " NEW " : " NEW DRAFT ";
   const deleteLabel = sm ? " DEL " : " DELETE DRAFT ";
 

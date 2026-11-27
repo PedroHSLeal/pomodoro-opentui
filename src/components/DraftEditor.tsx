@@ -1,43 +1,46 @@
-import {
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type RefObject,
-} from "react";
-import {
-  LineNumberRenderable,
-  type ScrollBoxRenderable,
-  type TextareaRenderable,
-} from "@opentui/core";
-import { PALETTE } from "../color";
+import { useEffect, useImperativeHandle, useRef, type RefObject } from "react";
+import type { ScrollBoxRenderable, TextareaRenderable } from "@opentui/core";
+
+export type DraftEditorHandle = {
+  content: () => string;
+};
+
+/** A document loaded into the editor. A new object always replaces the text. */
+export type LoadedDraft = { text: string };
 
 export type DraftEditorProps = {
-  content: string;
-  onEditorChange: (...args: any[]) => void;
-  ref: RefObject<any>;
+  loaded: LoadedDraft | null;
+  focused: boolean;
+  onEditorChange: () => void;
+  ref: RefObject<DraftEditorHandle | null>;
 };
 
 export function DraftEditor({
-  content,
+  loaded,
+  focused,
   ref,
   onEditorChange,
 }: DraftEditorProps) {
   const scrollBoxRef = useRef<ScrollBoxRenderable>(null);
   const textAreaRef = useRef<TextareaRenderable>(null);
 
-  useImperativeHandle(ref, () => {
-    return {
+  useImperativeHandle(
+    ref,
+    () => ({
       content: () => textAreaRef.current!.plainText,
-    };
-  }, [ref]);
+    }),
+    [],
+  );
 
   useEffect(() => {
-    if (content) {
-      textAreaRef.current!.setText(content);
-      textAreaRef.current!.focus();
-    }
-  }, [content]);
+    if (loaded) textAreaRef.current!.setText(loaded.text);
+  }, [loaded]);
+
+  // Only the editor of the active widget may hold keyboard focus.
+  useEffect(() => {
+    if (focused) textAreaRef.current?.focus();
+    else textAreaRef.current?.blur();
+  }, [focused]);
 
   return (
     <box paddingX={1} flexDirection="column" height="100%">
@@ -54,7 +57,7 @@ export function DraftEditor({
         <textarea
           ref={textAreaRef}
           wrapMode="none"
-          onKeyDown={(e) => {
+          onKeyDown={() => {
             onEditorChange();
           }}
           onMouseScroll={(e) => {

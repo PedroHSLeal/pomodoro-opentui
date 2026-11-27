@@ -1,7 +1,8 @@
 import { parseArgs } from "util";
 import { type PomodoroConfig } from "./models/countdown";
-import { CliError } from "./models/error";
 import { draftService } from "./services/drafts";
+import { loadLayout } from "./services/layout";
+import { parseLayout, validatePomodoro } from "./layout/parse";
 
 export type CliInput = {
   pomodoro: string;
@@ -14,15 +15,17 @@ export type CliInput = {
 export async function args() {
   const cliArgs = parseCliArgs();
 
-  const { config, title } = parsePomodoro(cliArgs);
-
   if (cliArgs.export) {
     const { copyDraft } = draftService();
     await copyDraft(cliArgs.export, process.cwd());
     process.exit();
   }
 
-  return { config, title, showOnly: cliArgs["only"] };
+  // -p/-s/-l/-i are the defaults for every timer that does not set its own.
+  const timerDefaults = parsePomodoro(cliArgs);
+  const layout = parseLayout(await loadLayout(cliArgs.layout), timerDefaults);
+
+  return { layout };
 }
 
 function parseCliArgs() {
@@ -34,8 +37,7 @@ function parseCliArgs() {
       "long-break": { type: "string", short: "l", default: "15" },
       interval: { type: "string", short: "i", default: "3" },
       export: { type: "string", short: "e" },
-      title: { type: "string", short: "t" },
-      only: { type: "string", short: "o" },
+      layout: { type: "string" },
     },
     strict: true,
     allowPositionals: true,
@@ -54,13 +56,5 @@ function parsePomodoro(cliArgs: ReturnType<typeof parseCliArgs>) {
 
   validatePomodoro(config);
 
-  return { config, title: cliArgs.title };
-}
-
-function validatePomodoro(args: PomodoroConfig): void {
-  for (const [prop, value] of Object.entries(args)) {
-    if (!Number.isInteger(value) || value <= 0) {
-      throw new CliError(`$.${prop} must be a positive integer, got ${value}`);
-    }
-  }
+  return config;
 }

@@ -9,7 +9,7 @@ import { CliError } from "./models/error";
 let renderer: CliRenderer;
 
 try {
-  const { config, title, showOnly } = await args();
+  const { layout } = await args();
 
   renderer = await createCliRenderer({
     exitOnCtrlC: true,
@@ -27,7 +27,7 @@ try {
   loadAllSounds();
 
   const root = createRoot(renderer);
-  root.render(<App config={config} title={title} showOnly={showOnly} />);
+  root.render(<App layout={layout} />);
 } catch (error) {
   if (error instanceof CliError) {
     console.error(error.message);
