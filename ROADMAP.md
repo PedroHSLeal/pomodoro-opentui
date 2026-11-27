@@ -22,5 +22,5 @@ Widget shell: N tabs, each a responsive dashboard grid of N widgets ([plan](./do
 - [x] Phase 4 — tabs
 - [x] Phase 5 — keyboard move/resize
 - [x] Phase 6 — mouse drag and drop / resize
-- [ ] Phase 7 — add/remove widgets, trash, close tabs
+- [x] Phase 7 — add/remove widgets, trash, close tabs
 - [ ] Phase 8 — third-party widgets

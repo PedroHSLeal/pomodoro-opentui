@@ -1,6 +1,6 @@
 # Plan: Widget Shell
 
-> Status: **in progress** — phases 0–6 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs; keyboard arrange; mouse drag and resize). See [Implementation notes](#implementation-notes).
+> Status: **in progress** — phases 0–7 done (widgets, focus, per-widget size; rename, migration, per-widget drafts; design system; grid; tabs; keyboard arrange; mouse drag and resize; add/remove). See [Implementation notes](#implementation-notes).
 > Related: [02-widget-container-design.md](./02-widget-container-design.md)
 
 ## Goal
@@ -362,3 +362,20 @@ Each phase is shippable and keeps the app working.
   there runs `moveWidgetToTab`.
 - Auto-scroll: a drag on the first or last visible row scrolls the grid by one row.
 - The resize corner is the `◢` cell from plan 02, shown on hover and focus.
+
+### Phase 7 — add / remove, trash, close tabs
+
+- `src/shell/commands.tsx` (`useShellCommands`): `openPicker`, `addWidget`,
+  `removeWidget`, `closeTab`. Removing asks first, unmounts the widget, then
+  (300 ms later, after any pending debounced save) moves its data folder
+  with `src/services/trash.ts`.
+- Trash layout: `trash/<id>/` holds the widget's files and
+  `.weeggi-widget.json` (type, settings, tab, removedAt), so a widget can be
+  restored by hand. A reused id gets `<id>-2`.
+- Picker: `src/shell/dialogs/AddWidgetDialog.tsx`, an OpenTUI `select` over
+  `listWidgets()`; types with `allowMultiple: false` already in the layout
+  are left out. The options are computed once (a new array resets the
+  select's highlight).
+- `×` is the last topbar action, after `⚙`; the active tab label shows `×`
+  when there is more than one tab. `+ Widget` sits next to `+ Tab`.
+- Empty tabs show a hint.

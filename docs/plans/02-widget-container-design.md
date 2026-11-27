@@ -193,12 +193,13 @@ keeps focus visible.
 - Dragging (phase 6): the body is dimmed with a translucent overlay; the
   `◢` resize corner shows on hover and focus; the ghost outline is four
   corner marks.
+- Shell actions: `⚙` (widget menu: size, move, other tab, remove) and `×`
+  (remove) are the last two topbar icons, after the collapse toggle.
 - Gallery: `bun run gallery` (`src/ui/gallery.tsx`), not the `playground`
   script, because `playground/` is git-ignored.
 
 ## Not done yet
 
-- **`×` close and `⚙` settings** actions: phase 7 (add/remove) and later.
 - **Low-colour fallback** (16-colour palette): needs tokens that react to
   `renderer.capabilities.rgb`, which is only known some time after start-up.
   The `●` focus marker already keeps focus visible without colour.

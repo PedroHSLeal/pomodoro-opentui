@@ -55,6 +55,8 @@ type Props = {
   suspended: boolean;
   /** One WidgetSlot per widget of the tab, keyed by widget id. */
   renderWidget: (widgetId: string, placement: Placement) => ReactNode;
+  /** Shown when the tab has no widgets. */
+  emptyHint?: string;
   /** Drawn over the widgets (ghost outline while dragging). */
   overlay?: ReactNode;
   scrollRef?: RefObject<ScrollBoxRenderable | null>;
@@ -73,6 +75,7 @@ export function TabGrid({
   suspended,
   renderWidget,
   overlay,
+  emptyHint,
   scrollRef,
   contentRef,
 }: Props) {
@@ -117,6 +120,9 @@ export function TabGrid({
         },
       }}
     >
+      {tab.widgets.length === 0 && emptyHint && (
+        <text fg={TOKENS.text.muted} content={emptyHint} />
+      )}
       <box ref={contentRef} height={height} flexShrink={0}>
         {tab.widgets.map((w) => {
           const placement = byId.get(w.id);

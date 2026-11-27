@@ -27,6 +27,7 @@ import {
 } from "./dnd/DragContext";
 import { GhostOutline } from "./dnd/GhostOutline";
 import { useGridDrag } from "./dnd/useGridDrag";
+import { useShellCommands } from "./commands";
 import { TabBar } from "./TabBar";
 import { displayPlacements, frameOf, TabGrid } from "./TabGrid";
 import { WidgetSlot } from "./WidgetSlot";
@@ -170,9 +171,12 @@ function ArrangeKeys({ suspended }: { suspended: boolean }) {
   return null;
 }
 
-/** Alt+1..9 / Alt+[ / Alt+] (also Ctrl+PgUp / Ctrl+PgDn) and Ctrl+T. */
-function tabKey(key: KeyEvent): "prev" | "next" | "new" | number | null {
+/** Alt+1..9 / Alt+[ / Alt+] (also Ctrl+PgUp / Ctrl+PgDn), Ctrl+T, Ctrl+N. */
+function tabKey(
+  key: KeyEvent,
+): "prev" | "next" | "new" | "widget" | number | null {
   if (key.ctrl && !key.meta && key.name === "t") return "new";
+  if (key.ctrl && !key.meta && !key.shift && key.name === "n") return "widget";
   if (key.ctrl && key.name === "pageup") return "prev";
   if (key.ctrl && key.name === "pagedown") return "next";
   if (!key.meta || key.ctrl) return null;
@@ -192,6 +196,7 @@ function ShellTabBar({
   const { layout, dispatch } = useLayout();
   const modal = useShellModal();
   const { drag, setDropTab } = useDrag();
+  const commands = useShellCommands();
 
   const select = useCallback(
     (tabId: string) => dispatch({ type: "setActiveTab", tabId }),
@@ -230,6 +235,7 @@ function ShellTabBar({
     const index = layout.tabs.findIndex((t) => t.id === activeTab.id);
     const count = layout.tabs.length;
     if (action === "new") add();
+    else if (action === "widget") commands.openPicker();
     else if (action === "prev") {
       select(layout.tabs[(index - 1 + count) % count]!.id);
     } else if (action === "next") select(layout.tabs[(index + 1) % count]!.id);
@@ -243,6 +249,8 @@ function ShellTabBar({
       onSelect={select}
       onRename={rename}
       onAdd={add}
+      onAddWidget={commands.openPicker}
+      onClose={layout.tabs.length > 1 ? commands.closeTab : undefined}
       dropTarget={drag?.kind === "move" ? drag.dropTab : null}
       onHoverTab={setDropTab}
     />
@@ -263,6 +271,7 @@ function TabView({
   const { dispatch } = useLayout();
   const modal = useShellModal();
   const { drag } = useDrag();
+  const commands = useShellCommands();
   const contentRef = useRef<BoxRenderable | null>(null);
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const dragHandlers = useGridDrag({ tab, geometry, contentRef, scrollRef });
@@ -291,12 +300,23 @@ function TabView({
         {
           icon: "⚙",
           label: "menu",
-          onPress: () => modal.show(<WidgetMenuDialog widgetId={w.id} />),
+          onPress: () =>
+            modal.show(
+              <WidgetMenuDialog
+                widgetId={w.id}
+                onRemove={commands.removeWidget}
+              />,
+            ),
+        },
+        {
+          icon: "×",
+          label: "remove",
+          onPress: () => commands.removeWidget(w.id),
         },
       ]);
     }
     return actions;
-  }, [tab.widgets, modal]);
+  }, [tab.widgets, modal, commands]);
 
   // While a widget of this tab is dragged, draw the preview (live reflow).
   const dragging = drag?.tabId === tab.id ? drag : null;
@@ -318,6 +338,7 @@ function TabView({
       visible={visible}
       placements={shown}
       suspended={suspended}
+      emptyHint="This tab is empty. Press Ctrl+N or click + Widget to add one."
       scrollRef={scrollRef}
       contentRef={contentRef}
       overlay={

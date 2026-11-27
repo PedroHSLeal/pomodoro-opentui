@@ -10,6 +10,8 @@ type Props = {
   /** Clicking the active tab again renames it. */
   onRename: (tabId: string) => void;
   onAdd: () => void;
+  /** The `+ Widget` button. */
+  onAddWidget?: () => void;
   /** `×` on the active tab; absent when it is the last tab. */
   onClose?: (tabId: string) => void;
   /** While a widget is dragged, the tab under the pointer (drop target). */
@@ -35,6 +37,7 @@ export function TabBar({
   onSelect,
   onRename,
   onAdd,
+  onAddWidget,
   onClose,
   dropTarget,
   onHoverTab,
@@ -118,7 +121,12 @@ export function TabBar({
         {offset > 0 && <Edge side="left" />}
         {offset < maxOffset && <Edge side="right" />}
       </box>
-      <TabButton label=" + " onPress={onAdd} />
+      <TabButton label=" + Tab " onPress={onAdd} />
+      {onAddWidget && (
+        <box marginLeft={1}>
+          <TabButton label=" + Widget " onPress={onAddWidget} />
+        </box>
+      )}
     </box>
   );
 }

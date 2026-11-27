@@ -78,8 +78,8 @@ weeggi -p 10 -s 3 -l 6 -i 7
 The top row lists the tabs. Each tab has its own dashboard grid of widgets. Tabs you are not looking at keep running: timers keep counting and editors keep their text.
 
 - Click a tab (or press `Alt+1`…`Alt+9`) to show it; `Alt+[` / `Alt+]` go to the previous / next tab.
-- `+` (or `Ctrl+T`) adds a tab.
-- Click the active tab again to rename it.
+- `+ Tab` (or `Ctrl+T`) adds a tab.
+- Click the active tab again to rename it; click its `×` to close it (asks first; the last tab cannot be closed).
 - When the tabs do not fit, the bar scrolls sideways (mouse wheel over it); `‹` / `›` show that more tabs are hidden.
 
 ## Layout
@@ -97,6 +97,13 @@ The number of columns depends on the terminal width:
 | under 50 | 1 (widgets stacked in reading order) |
 
 Each column count keeps **its own arrangement**. Until you change the arrangement at a column count, it is derived from the nearest wider one. A widget is never made narrower than it needs (a drafts widget needs 40 characters); when the grid is taller than the terminal it scrolls (`PgUp` / `PgDn`, mouse wheel).
+
+### Adding and removing widgets
+
+- **Add:** `+ Widget` in the tab bar or `Ctrl+N` opens the widget list (`↑`/`↓`, `Enter`). The new widget goes into the first free spot of the tab at every column count.
+- **Remove:** `×` in the widget's topbar (or Remove in its `⚙` menu), after a confirmation.
+
+Removed widgets and the widgets of a closed tab are moved to `~/.config/weeggi/trash/<id>/`: the widget's files (e.g. a drafts widget's drafts) plus `.weeggi-widget.json` with its type, settings and tab. Nothing empties the trash; delete it by hand when you no longer need it. To bring a drafts widget back, add a new drafts widget and copy the files into its folder (`~/.config/weeggi/widgets/drafts/<new id>/`).
 
 ### Arranging widgets
 
@@ -177,6 +184,7 @@ Widgets react to the keyboard only while they are **active**: a lighter topbar w
 | `Alt+1` … `Alt+9` | Show tab 1 … 9 |
 | `Alt+[` / `Alt+]` (or `Ctrl+PgUp` / `Ctrl+PgDn`) | Previous / next tab |
 | `Ctrl+T` | New tab |
+| `Ctrl+N` | Add a widget to the tab |
 | `Alt+N` / `Alt+P` | Activate the next / previous widget of the tab (reading order) |
 | `Ctrl+←/→/↑/↓` | Move the active widget (left/right one column; up/down past the neighbouring widget) |
 | `Ctrl+Shift+←/→` | Make the active widget narrower / wider |
