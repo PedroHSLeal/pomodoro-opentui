@@ -5,14 +5,14 @@ import {
   useEffect,
   useMemo,
   useReducer,
-  useRef,
   type ReactNode,
 } from "react";
 import { draftService } from "../../services/drafts";
 
 /**
  * Draft files of ONE drafts widget + their file I/O. Each drafts widget
- * renders its own provider, scoped to its folder (widgets/drafts/<id>/).
+ * renders its own provider, scoped to its folder (widgets/drafts/<id>/, or
+ * the one chosen in its settings).
  */
 type DraftsState = {
   files: string[];
@@ -43,6 +43,8 @@ function reducer(state: DraftsState, action: DraftsAction): DraftsState {
 }
 
 type DraftsContext = {
+  /** The folder shown. */
+  folder: string;
   files: string[];
   error: Error | null;
   writeDraft: (fileName: string, content: string) => Promise<void>;
@@ -54,12 +56,18 @@ const DraftsContext = createContext<DraftsContext | null>(null);
 
 export function DraftsProvider({
   widgetId,
+  folder,
   children,
 }: {
   widgetId: string;
+  /** The folder chosen in the settings; its own folder when undefined. */
+  folder?: string;
   children: ReactNode;
 }) {
-  const draftsService = useRef(draftService(widgetId)).current;
+  const draftsService = useMemo(
+    () => draftService(widgetId, folder),
+    [widgetId, folder],
+  );
 
   const [state, dispatch] = useReducer(reducer, {
     files: [],
@@ -124,13 +132,21 @@ export function DraftsProvider({
 
   const value = useMemo<DraftsContext>(
     () => ({
+      folder: draftsService.folder,
       files: state.files,
       error: state.error,
       writeDraft,
       deleteDraft,
       readDraft,
     }),
-    [state.files, state.error, writeDraft, deleteDraft, readDraft],
+    [
+      draftsService.folder,
+      state.files,
+      state.error,
+      writeDraft,
+      deleteDraft,
+      readDraft,
+    ],
   );
 
   return <DraftsContext value={value}>{children}</DraftsContext>;

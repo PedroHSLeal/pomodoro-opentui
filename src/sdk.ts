@@ -8,6 +8,7 @@
 export { Button } from "./ui/Button";
 export { Modal } from "./ui/Modal";
 export { Show } from "./ui/Show";
+export { TextField, useFormFocus } from "./ui/TextField";
 export { SPACING, TOKENS } from "./ui/tokens";
 export {
   useWidgetFocused,
@@ -23,6 +24,7 @@ export type {
   WidgetAction,
   WidgetDefinition,
   WidgetProps,
+  WidgetSettingsProps,
   WidgetSize,
 } from "./widgets/types";
 

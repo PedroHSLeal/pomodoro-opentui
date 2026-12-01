@@ -310,7 +310,7 @@ Each phase is shippable and keeps the app working.
 ### Phase 4 — tabs
 
 - `src/shell/TabBar.tsx`: one row; scrolls sideways by an offset (wheel, or
-  automatically to keep the active tab visible) with `‹` / `›` edge marks.
+  automatically to keep the active tab visible) with `◂` / `▸` edge marks.
   Clicking the active tab renames it; `+` adds one.
 - Tab keys: `Alt+1..9`, `Alt+[` / `Alt+]`, plus `Ctrl+PgUp` / `Ctrl+PgDn`
   because some terminals send `Alt+[` as the start of an escape sequence.
@@ -352,7 +352,7 @@ Each phase is shippable and keeps the app working.
   alpha). Hovering a tab label highlights it as the drop target; releasing
   there runs `moveWidgetToTab`.
 - Auto-scroll: a drag on the first or last visible row scrolls the grid by one row.
-- The resize corner is the `◢` cell from plan 02, shown on hover and focus.
+- The resize corner is the `▗` cell from plan 02, shown on hover and focus.
 
 ### Phase 7 — add / remove, trash, close tabs
 
@@ -402,3 +402,29 @@ Each phase is shippable and keeps the app working.
   `weeggi.exe`.
 - Audio is optional now (no device → silent), so the binary also starts on
   CI machines.
+
+### After phase 8: arrange mode and widget settings
+
+- Arranging moved out of the widgets into **arrange mode**: the tab bar's
+  `Arrange` button (`Done` while on), `Ctrl+L`, `Esc` to leave
+  (`useArrangeMode()` in `src/shell/arrange.tsx`). Only in arrange mode do
+  the topbar drag, the `▗` resize corner, `Ctrl+(Shift+)arrows`, the layout
+  menu `◫` (the former `≡` menu) and `×` remove work; the grip `⣿` shows
+  only then. Outside it `Ctrl+←/→` reach the widget again (word jumps in the
+  drafts editor).
+- `≡` now opens the widget's **own settings**: the optional
+  `WidgetDefinition.Settings` dialog (`WidgetSettingsProps`: `instanceId`,
+  `settings`, `save(next)`, `close()`), saved to `layout.json` through
+  `updateSettings`. Timer: title, durations, long-break interval
+  (`TimerSettingsDialog.tsx`; the countdown reads the latest durations, a
+  stopped untouched timer shows them at once). Drafts: open draft and the new
+  `showList` setting (`DraftsSettingsDialog.tsx`). The SDK exports
+  `TextField` and `useFormFocus` for third-party settings dialogs.
+- Keyboard moves pin the focus to the moved widget (before, an unchosen focus
+  followed reading order and jumped to the other widget).
+- Drafts `folder` setting: a drafts widget can show any folder (absolute or
+  `~`), chosen in its settings dialog. `draftService(id, folder)` lists only
+  visible files with an extension there and never creates the folder; the
+  widget remounts its drafts on a new folder; `weeggi -e` also searches the
+  chosen folders (from layout.json, each folder once). The trash still moves
+  only the widget's own folder.

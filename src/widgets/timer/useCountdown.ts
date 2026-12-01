@@ -86,6 +86,12 @@ export function useCountdown(config: PomodoroConfig): CountdownController {
   stageRef.current = stage;
   remainingRef.current = remainingSeconds;
 
+  // The running interval keeps the callbacks it started with, so the stages
+  // read the latest config from here (it changes from the settings dialog).
+  const configRef = useRef(config);
+  const previousConfig = configRef.current;
+  configRef.current = config;
+
   const clearTimer = useCallback(() => {
     if (intervalRef.current !== null) {
       clearInterval(intervalRef.current);
@@ -93,21 +99,32 @@ export function useCountdown(config: PomodoroConfig): CountdownController {
     }
   }, []);
 
-  const startStage = useCallback(
-    (next: TimerStage) => {
-      setStage(next);
-      setRemainingSeconds(getDurationSeconds(config, next));
-    },
-    [config],
-  );
+  const startStage = useCallback((next: TimerStage) => {
+    setStage(next);
+    setRemainingSeconds(getDurationSeconds(configRef.current, next));
+  }, []);
 
   const finishStage = useCallback(() => {
     const current = stageRef.current;
     if (current === TimerStage.POMODORO) {
       completedPomodorosRef.current += 1;
     }
-    startStage(getNextStage(current, completedPomodorosRef.current, config));
-  }, [config, startStage]);
+    startStage(
+      getNextStage(current, completedPomodorosRef.current, configRef.current),
+    );
+  }, [startStage]);
+
+  // New durations: a stopped timer that has not started its stage yet shows
+  // the new duration at once; otherwise they apply from the next stage.
+  useEffect(() => {
+    if (
+      intervalRef.current === null &&
+      remainingRef.current ===
+        getDurationSeconds(previousConfig, stageRef.current)
+    ) {
+      setRemainingSeconds(getDurationSeconds(config, stageRef.current));
+    }
+  }, [config]);
 
   const tick = useCallback(() => {
     if (remainingRef.current > 0) {

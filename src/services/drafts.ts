@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 
 import {
@@ -9,24 +10,49 @@ import {
 } from "./app-configs";
 import { CliError } from "../models/error";
 
-/** File I/O for the drafts of one drafts widget, stored in its own folder. */
-export function draftService(widgetId: string) {
-  const folder = widgetFolderPath("drafts", widgetId);
+/** `~/notes` → the absolute path in the user's home. */
+export function expandHome(folder: string): string {
+  if (folder === "~") return os.homedir();
+  if (folder.startsWith("~/") || folder.startsWith("~\\")) {
+    return path.join(os.homedir(), folder.slice(2));
+  }
+  return folder;
+}
+
+/**
+ * The folder a drafts widget shows: the one chosen in its settings
+ * (`folder`), or its own `widgets/drafts/<id>/`.
+ */
+export function draftsFolder(widgetId: string, chosen?: string): string {
+  return chosen ? expandHome(chosen) : widgetFolderPath("drafts", widgetId);
+}
+
+/**
+ * The drafts in `folder`: its files with an extension, not hidden ones and
+ * not sub-folders (a chosen folder can hold anything).
+ */
+export async function listDrafts(folder: string): Promise<string[]> {
+  const entries = await fs.readdir(folder, { withFileTypes: true });
+  return entries
+    .filter((e) => e.isFile() && !e.name.startsWith(".") && e.name.includes("."))
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * File I/O for the drafts of one drafts widget: in its own folder, or in the
+ * folder chosen in its settings (which is never created or trashed).
+ */
+export function draftService(widgetId: string, chosenFolder?: string) {
+  const folder = draftsFolder(widgetId, chosenFolder);
 
   async function getDraftsFiles() {
-    const list: string[] = [];
-
-    await fs.mkdir(folder, { recursive: true });
-
-    for await (const element of fs.glob("*", { cwd: folder })) {
-      if (element.includes(".")) list.push(element);
-    }
-
-    return list;
+    if (!chosenFolder) await fs.mkdir(folder, { recursive: true });
+    return listDrafts(folder);
   }
 
   async function writeDraft(fileName: string, content: string) {
-    await fs.mkdir(folder, { recursive: true });
+    if (!chosenFolder) await fs.mkdir(folder, { recursive: true });
     await fs.writeFile(path.join(folder, fileName), content, {
       encoding: "utf8",
     });
@@ -40,7 +66,7 @@ export function draftService(widgetId: string) {
     await fs.rm(path.join(folder, fileName));
   }
 
-  return { getDraftsFiles, writeDraft, readDraft, deleteDraft };
+  return { folder, getDraftsFiles, writeDraft, readDraft, deleteDraft };
 }
 
 const SAFE_NAME = /^(?!\.{1,2}$)[\w.\- ]+$/;
@@ -62,9 +88,10 @@ export async function exportDraft(query: string, destination: string) {
   const fileName = parts.at(-1)!;
   const widgetId = parts.length === 2 ? parts[0] : undefined;
 
+  const chosen = await chosenFolders();
   const candidates = widgetId
-    ? [{ label: widgetId, folder: widgetFolderPath("drafts", widgetId) }]
-    : await draftFolders();
+    ? [{ label: widgetId, folder: draftsFolder(widgetId, chosen.get(widgetId)) }]
+    : await draftFolders(chosen);
 
   const matches = [];
   for (const candidate of candidates) {
@@ -117,8 +144,40 @@ async function widgetTabNames(): Promise<Map<string, string>> {
   return names;
 }
 
-async function draftFolders() {
+/**
+ * Drafts widget id → the folder chosen in its settings, read from
+ * layout.json without validating it.
+ */
+async function chosenFolders(): Promise<Map<string, string>> {
+  const folders = new Map<string, string>();
+  try {
+    const layout = JSON.parse(
+      await fs.readFile(path.join(APP_FOLDER_PATH, "layout.json"), "utf-8"),
+    );
+    for (const tab of layout.tabs ?? []) {
+      for (const widget of tab.widgets ?? []) {
+        const folder = widget?.settings?.folder;
+        if (widget.type === "drafts" && typeof widget.id === "string" && typeof folder === "string" && folder) {
+          folders.set(widget.id, folder);
+        }
+      }
+    }
+  } catch {
+    // No or unreadable layout: own folders only.
+  }
+  return folders;
+}
+
+/** Every drafts widget's folder (chosen or own), each folder once. */
+async function draftFolders(chosen: Map<string, string>) {
   const folders: { label: string; folder: string }[] = [];
+  const seen = new Set<string>();
+  const add = (label: string, folder: string) => {
+    const key = path.resolve(folder);
+    if (seen.has(key)) return;
+    seen.add(key);
+    folders.push({ label, folder });
+  };
 
   if (await fs.exists(DRAFTS_WIDGETS_PATH)) {
     const entries = await fs.readdir(DRAFTS_WIDGETS_PATH, {
@@ -126,17 +185,15 @@ async function draftFolders() {
     });
     for (const entry of entries) {
       if (entry.isDirectory()) {
-        folders.push({
-          label: entry.name,
-          folder: path.join(DRAFTS_WIDGETS_PATH, entry.name),
-        });
+        add(entry.name, draftsFolder(entry.name, chosen.get(entry.name)));
       }
     }
   }
+  for (const [id, folder] of chosen) add(id, expandHome(folder));
 
   if (await fs.exists(LEGACY_DRAFTS_PATH)) {
     // Listed last so the ambiguity hint always suggests a real widget id.
-    folders.push({ label: "old drafts folder", folder: LEGACY_DRAFTS_PATH });
+    add("old drafts folder", LEGACY_DRAFTS_PATH);
   }
 
   return folders;

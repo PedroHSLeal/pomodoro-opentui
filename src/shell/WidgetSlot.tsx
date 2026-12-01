@@ -27,6 +27,8 @@ type Props = {
   onCollapsedChange: (id: string, collapsed: boolean) => void;
   onSettingsChange: (id: string, settings: RawSettings) => void;
   shellActions?: WidgetAction[];
+  /** Arrange mode: the topbar shows the drag grip. */
+  arranging?: boolean;
   dragging?: boolean;
   topbarHandlers?: DragHandlers;
   resizeHandlers?: DragHandlers;
@@ -39,6 +41,7 @@ export const WidgetSlot = memo(function WidgetSlot({
   onCollapsedChange,
   onSettingsChange,
   shellActions,
+  arranging,
   dragging,
   topbarHandlers,
   resizeHandlers,
@@ -63,6 +66,7 @@ export const WidgetSlot = memo(function WidgetSlot({
           onCollapsedChange(instance.id, collapsed)
         }
         shellActions={shellActions}
+        draggable={arranging}
         dragging={dragging}
         topbarHandlers={topbarHandlers}
         resizeHandlers={resizeHandlers}

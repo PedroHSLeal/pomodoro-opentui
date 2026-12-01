@@ -26,7 +26,7 @@ $HOME/.config/weeggi/
 
 If you used the app before the rename, the first run moves `~/.config/pomodoro/` there and puts your old drafts into the first drafts widget, and prints a short notice when it does.
 
-The interface is made of independent **widgets**. Each one has a blue topbar with its name and status (e.g. `⠿ ● Pomodoro · Short break (paused)`) above a gray body:
+The interface is made of independent **widgets**. Each one has a blue topbar with its name and status (e.g. `● Pomodoro · Short break (paused)`) above a gray body. `≡` in the topbar opens the widget's settings:
 
 1. **Timer** (`timer`) — The countdown and controls to start, pause, and reset it. The topbar shows its title and the current session.
 2. **Drafts** (`drafts`) — A simple text editor plus an explorer listing your saved drafts.
@@ -83,7 +83,7 @@ The top row lists the tabs. Each tab has its own dashboard grid of widgets. Tabs
 - Click a tab (or press `Alt+1`…`Alt+9`) to show it; `Alt+[` / `Alt+]` go to the previous / next tab.
 - `+ Tab` (or `Ctrl+T`) adds a tab.
 - Click the active tab again to rename it; click its `×` to close it (asks first; the last tab cannot be closed).
-- When the tabs do not fit, the bar scrolls sideways (mouse wheel over it); `‹` / `›` show that more tabs are hidden.
+- When the tabs do not fit, the bar scrolls sideways (mouse wheel over it); `◂` / `▸` show that more tabs are hidden.
 
 ## Layout
 
@@ -104,20 +104,29 @@ Each column count keeps **its own arrangement**. Until you change the arrangemen
 ### Adding and removing widgets
 
 - **Add:** `+ Widget` in the tab bar or `Ctrl+N` opens the widget list (`↑`/`↓`, `Enter`). The new widget goes into the first free spot of the tab at every column count.
-- **Remove:** `×` in the widget's topbar (or Remove in its `≡` menu), after a confirmation.
+- **Remove:** in arrange mode (below), `×` in the widget's topbar (or Remove in its `◫` menu), after a confirmation.
 
 Removed widgets and the widgets of a closed tab are moved to `~/.config/weeggi/trash/<id>/`: the widget's files (e.g. a drafts widget's drafts) plus `.weeggi-widget.json` with its type, settings and tab. Nothing empties the trash; delete it by hand when you no longer need it. To bring a drafts widget back, add a new drafts widget and copy the files into its folder (`~/.config/weeggi/widgets/drafts/<new id>/`).
 
 ### Arranging widgets
 
+Widgets are moved, resized and removed in **arrange mode**, so they never move by accident: click `Arrange` in the tab bar (or press `Ctrl+L`). The button reads `Done` while it is on; click it, press `Ctrl+L` or `Esc` to leave. In arrange mode each topbar shows the grip `⣿`, the layout menu `◫` and `×` (remove).
+
 Moving or resizing a widget changes the arrangement for the current column count only, and pushes the widgets in the way down.
 
 With the mouse:
 
-- **Move:** drag a widget by its topbar. Corner marks show where it will land and the other widgets make room as you go. Drop it on a tab label to move it to the bottom of that tab. Near the top or bottom edge the grid scrolls. `Esc` cancels.
-- **Resize:** drag the `◢` corner (bottom right, shown on hover and on the active widget).
+- **Move:** drag a widget by its topbar. Corner marks show where it will land and the other widgets make room as you go. Drop it on a tab label to move it to the bottom of that tab. Near the top or bottom edge the grid scrolls. `Esc` cancels the drag.
+- **Resize:** drag the `▗` corner (bottom right, shown on hover and on the active widget).
 
-Without the mouse, use the keyboard (see [Keyboard](#keyboard)) or the `≡` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `≡` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
+Without the mouse, use the keyboard (see [Keyboard](#keyboard)) or the `◫` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `◫` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
+
+### Widget settings
+
+`≡` in a widget's topbar opens its settings, saved to `layout.json`:
+
+- **Timer:** title, the focus / short break / long break minutes, and after how many focus sessions the long break comes. An empty field uses the command-line default. A stopped timer shows new durations at once; a running one uses them from its next stage.
+- **Drafts:** the folder it shows (any folder, e.g. `~/notes`; empty = its own folder), which draft is open, and whether the list of drafts is shown next to the editor. In a chosen folder the widget lists its files with an extension (not hidden files or sub-folders), and New / Delete create and delete real files there. Removing the widget never touches a chosen folder; only its own folder goes to the trash.
 
 ### layout.json
 
@@ -163,8 +172,10 @@ Widget settings:
 | `timer` | `title` | Name shown in the topbar (default `Timer`) |
 | `timer` | `pomodoro`, `shortBreak`, `longBreak`, `longBreakInterval` | Override the command-line defaults for this timer |
 | `drafts` | `file` | Draft opened on start (the last one you opened is remembered) |
+| `drafts` | `folder` | Folder whose files it shows: an absolute path or one starting with `~` (default: its own folder) |
+| `drafts` | `showList` | `false` hides the list of drafts next to the editor |
 
-A full timer (topbar, countdown and buttons) needs 12 rows. Each drafts widget has its own drafts, stored in `~/.config/weeggi/widgets/drafts/<id>/`.
+A full timer (topbar, countdown and buttons) needs 12 rows. Each drafts widget has its own drafts, stored in `~/.config/weeggi/widgets/drafts/<id>/`, unless its `folder` setting points elsewhere.
 
 A `layout.json` in the old split-tree format (`"split"` / `"children"`) is converted on the first run, keeping widget ids so drafts stay where they are.
 
@@ -238,6 +249,7 @@ A factory is also accepted: `export default (sdk) => ({ apiVersion: 1, ... })`, 
 | `minW`, `minH`, `defaultW`, `defaultH` | Sizes (see above). Optional |
 | `allowMultiple` | `false` to allow only one in the layout |
 | `Component` | Gets `instanceId`, `settings`, `updateSettings(next)` (saved to `layout.json`), `isFocused`, `size`, `setTitle`, `setActions` |
+| `Settings` | Optional: the settings dialog opened by `≡` (without it there is no `≡`). Gets `instanceId`, `settings`, `save(next)` (saves and closes) and `close()`; render a `<Modal>` |
 
 The SDK (`import { ... } from "weeggi"`):
 
@@ -250,6 +262,7 @@ The SDK (`import { ... } from "weeggi"`):
 | `useWidgetStorage()` | `{ folder, ensure() }`: the widget's own data folder, moved to the trash when it is removed |
 | `useShellModal()` | `show(<Modal ...>)` / `close()`: a dialog above the whole app |
 | `Button`, `Modal`, `Show`, `TOKENS`, `SPACING` | The design system (see [Design Gallery](#design-gallery)) |
+| `TextField`, `useFormFocus(count, onLast)` | A labelled input for settings dialogs, and `Tab` / `Enter` between fields |
 
 ## Keyboard
 
@@ -262,9 +275,10 @@ Widgets react to the keyboard only while they are **active**: a lighter topbar w
 | `Ctrl+T` | New tab |
 | `Ctrl+N` | Add a widget to the tab |
 | `Alt+N` / `Alt+P` | Activate the next / previous widget of the tab (reading order) |
-| `Ctrl+←/→/↑/↓` | Move the active widget (left/right one column; up/down past the neighbouring widget) |
-| `Ctrl+Shift+←/→` | Make the active widget narrower / wider |
-| `Ctrl+Shift+↑/↓` | Make the active widget shorter / taller |
+| `Ctrl+L` | Arrange mode on / off (`Esc` also leaves it) |
+| `Ctrl+←/→/↑/↓` | In arrange mode: move the active widget (left/right one column; up/down past the neighbouring widget) |
+| `Ctrl+Shift+←/→` | In arrange mode: make the active widget narrower / wider |
+| `Ctrl+Shift+↑/↓` | In arrange mode: make the active widget shorter / taller |
 | `Space` | Pause or resume the active timer |
 | `PgUp` / `PgDn` | Scroll the grid |
 | `Alt+I` | Toggle the debug console |

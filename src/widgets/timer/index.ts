@@ -1,5 +1,6 @@
 import type { WidgetDefinition } from "../types";
 import { parseTimerSettings, type TimerSettings } from "./config";
+import { TimerSettingsDialog } from "./TimerSettingsDialog";
 import { TimerWidget } from "./TimerWidget";
 
 export const timerWidget: WidgetDefinition<TimerSettings> = {
@@ -16,4 +17,5 @@ export const timerWidget: WidgetDefinition<TimerSettings> = {
   defaultH: 12,
   parseSettings: parseTimerSettings,
   Component: TimerWidget,
+  Settings: TimerSettingsDialog,
 };

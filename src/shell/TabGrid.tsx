@@ -115,8 +115,8 @@ export function TabGrid({
       viewportCulling={false}
       verticalScrollbarOptions={{
         trackOptions: {
-          backgroundColor: TOKENS.shell.background,
-          foregroundColor: TOKENS.container.body,
+          backgroundColor: TOKENS.scrollbar.track,
+          foregroundColor: TOKENS.scrollbar.thumb,
         },
       }}
     >

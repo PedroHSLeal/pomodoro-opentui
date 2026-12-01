@@ -3,6 +3,7 @@ import {
   useContext,
   useMemo,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import type { Cell, Direction, Placement } from "./grid/engine";
@@ -13,7 +14,7 @@ import type { LayoutFile, Tab, WidgetInstance } from "./layout/types";
 import type { GridGeometry } from "./Shell";
 
 /**
- * The arrangement actions shared by the keyboard, the ≡ menu and the mouse
+ * The arrangement actions shared by the keyboard, the ◫ menu and the mouse
  * (plan 01: "both paths call the same moveWidget / resizeWidget actions").
  * Each one edits the current breakpoint only, and saves a layout for it.
  */
@@ -124,4 +125,29 @@ export function useArrange(): Arrange {
   if (!ctx)
     throw new Error("useArrange must be used within an ArrangeProvider");
   return ctx;
+}
+
+/**
+ * Arrange mode (the tab bar's `Arrange` button, `Ctrl+L`): only while it is
+ * on can widgets be dragged, resized, moved with Ctrl+arrows, given their
+ * layout menu (`◫`) or removed (`×`). Outside it they cannot move by accident.
+ */
+export type ArrangeMode = {
+  arranging: boolean;
+  setArranging: (on: boolean) => void;
+};
+
+const ArrangeModeContext = createContext<ArrangeMode>({
+  arranging: false,
+  setArranging: () => {},
+});
+
+export function ArrangeModeProvider({ children }: { children: ReactNode }) {
+  const [arranging, setArranging] = useState(false);
+  const value = useMemo(() => ({ arranging, setArranging }), [arranging]);
+  return <ArrangeModeContext value={value}>{children}</ArrangeModeContext>;
+}
+
+export function useArrangeMode(): ArrangeMode {
+  return useContext(ArrangeModeContext);
 }

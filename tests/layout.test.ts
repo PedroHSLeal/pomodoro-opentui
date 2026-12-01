@@ -60,6 +60,39 @@ describe("parseLayoutFile", () => {
     );
   });
 
+  test("drafts settings: the open draft and whether the list is shown", () => {
+    const { layout } = parseLayoutFile(
+      oneTab([
+        { id: "a", type: "drafts", settings: { file: "b.md", showList: false } },
+      ]),
+    );
+    expect(layout.tabs[0]!.widgets[0]!.settings).toEqual({
+      file: "b.md",
+      showList: false,
+    });
+
+    expect(() =>
+      parseLayoutFile(
+        oneTab([{ id: "a", type: "drafts", settings: { showList: "no" } }]),
+      ),
+    ).toThrow("$.tabs[0].widgets[0].settings.showList must be true or false");
+  });
+
+  test("drafts settings: a chosen folder is absolute or starts with ~", () => {
+    const { layout } = parseLayoutFile(
+      oneTab([{ id: "a", type: "drafts", settings: { folder: "~/notes" } }]),
+    );
+    expect(layout.tabs[0]!.widgets[0]!.settings).toEqual({ folder: "~/notes" });
+
+    expect(() =>
+      parseLayoutFile(
+        oneTab([{ id: "a", type: "drafts", settings: { folder: "notes" } }]),
+      ),
+    ).toThrow(
+      '$.tabs[0].widgets[0].settings.folder must be an absolute path or start with ~, got "notes"',
+    );
+  });
+
   test("keeps widgets of unknown types with their settings", () => {
     const { layout } = parseLayoutFile(
       oneTab([{ id: "x", type: "clock", settings: { tz: "UTC" } }]),

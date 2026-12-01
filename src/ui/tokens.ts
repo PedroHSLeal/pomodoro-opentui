@@ -21,6 +21,11 @@ export const TOKENS = {
     /** Inset areas inside a body: editor, inputs. */
     surface: RGBA.fromHex("#222327"),
   },
+  /** Every scrollbar: a gray track with a lighter thumb. */
+  scrollbar: {
+    track: RGBA.fromHex("#3A3C42"),
+    thumb: RGBA.fromHex("#7C7F86"),
+  },
   primary: RGBA.fromHex("#FFFFFF"),
   onPrimary: RGBA.fromHex("#2C2E33"),
   text: {

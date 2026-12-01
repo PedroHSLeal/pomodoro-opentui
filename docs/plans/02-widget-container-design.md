@@ -18,7 +18,7 @@ no matter who wrote them:
 
 ```
  ┌─ topbar (blue, 1 row) ─────────────────────────────────────┐
- │ ⠿ Pomodoro · Focus 12:31                        ⏵  ≡  ×   │
+ │ ● Pomodoro · Focus 12:31                        ▷  ▾  ≡   │
  ├─ body (gray, padding 1×2) ─────────────────────────────────┤
  │                                                            │
  │   white text, white primary components                     │
@@ -31,7 +31,7 @@ no matter who wrote them:
 
 | Part | Spec |
 |---|---|
-| Topbar | Height 1 row, `paddingX={1}`, background `container.topbar`. Left: drag grip `⠿` + title (bold). Right: action icons, separated by 2 spaces. |
+| Topbar | Height 1 row, `paddingX={1}`, background `container.topbar`. Left: drag grip `⣿` + title (bold). Right: action icons, separated by 2 spaces. |
 | Body | Background `container.body`, `paddingX={2}`, `paddingY={1}`. |
 | Gap between widgets | 1 cell (row and column), shell background showing through. |
 | Corners/borders | None. Do not use `borderStyle` or `title` on boxes inside widgets either; nest sections with `container.surface`. |
@@ -49,6 +49,8 @@ to read. Proposed values (true-colour terminals):
 | `container.topbarText` | `#FFFFFF` | Title and topbar icons |
 | `container.body` | `#2B2D31` | Widget body (the "gray") |
 | `container.surface` | `#222327` | Inset areas inside a body: editor, lists, inputs |
+| `scrollbar.track` | `#3A3C42` | Track of every scrollbar (gray) |
+| `scrollbar.thumb` | `#7C7F86` | Thumb of every scrollbar |
 | `primary` | `#FFFFFF` | Primary text, primary button background, focus/selection |
 | `onPrimary` | `#2C2E33` | Text on a white button/selection |
 | `text.muted` | `#B5B8BF` | Secondary text, hints, placeholders |
@@ -124,7 +126,8 @@ Mapping today's UI:
 ## Topbar actions
 
 - Icons are single-width characters (so `≡`, not `⚙`, which many terminals draw two cells wide), `container.topbarText`; hover makes them bold. A button background never changes on hover or click.
-- Order from right: `×` close (always last), `≡` settings (also holds resize for terminals without `Ctrl+Shift+arrows`), `▾` collapse, then widget-specific actions.
+- Icons must sit centred in their cell in common terminal fonts (JetBrains Mono, Cascadia Mono) and exist in them, so the terminal does not borrow the glyph from another font: hence `⣿` (not `⠿`, which sits high), `◂ ▸` (not `‹ ›`, which sit low) and `▗` for the resize corner (a block character the terminal draws itself).
+- Order from right: `≡` the widget's settings, `▾` collapse, then widget-specific actions. In arrange mode (tab bar `Arrange`, `Ctrl+L`) the shell's actions are `◫` layout menu (size, move, other tab, remove; also resize for terminals without `Ctrl+Shift+arrows`) and `×` remove (always last), and the grip `⣿` shows before the title.
 - Max 4 actions; extra actions go into a `⋯` menu.
 - Title truncates with `…` before actions shrink.
 
@@ -147,8 +150,8 @@ container has **no automatic collapse and no automatic icon hiding**.
 
 ## Grid affordances
 
-- **Drag handle:** the whole topbar (the `⠿` grip is the visual hint).
-- **Resize corner:** the bottom-right cell of the body shows `◢` in `text.muted`
+- **Drag handle:** the whole topbar (the `⣿` grip is the visual hint).
+- **Resize corner:** the bottom-right cell of the body shows `▗` in `text.muted`
   on hover/focus; dragging it resizes the widget.
 - **Ghost outline** while dragging/resizing: the target cells drawn with
   `dragIndicator` corners on `shell.background`.
@@ -191,10 +194,11 @@ keeps focus visible.
   dialog title, gray body. Since phase 4 they are shown above the whole shell
   through `useShellModal()` (`src/ui/modalHost.tsx`).
 - Dragging (phase 6): the body is dimmed with a translucent overlay; the
-  `◢` resize corner shows on hover and focus; the ghost outline is four
+  `▗` resize corner shows on hover and focus; the ghost outline is four
   corner marks.
-- Shell actions: `≡` (widget menu: size, move, other tab, remove) and `×`
-  (remove) are the last two topbar icons, after the collapse toggle.
+- Shell actions: `≡` (the widget's settings) after the collapse toggle; in
+  arrange mode `◫` (layout menu: size, move, other tab, remove) and `×`
+  (remove) instead.
 - Gallery: `bun run gallery` (`src/ui/gallery.tsx`), not the `playground`
   script, because `playground/` is git-ignored.
 
@@ -203,6 +207,6 @@ keeps focus visible.
 - **Low-colour fallback** (16-colour palette): needs tokens that react to
   `renderer.capabilities.rgb`, which is only known some time after start-up.
   The `●` focus marker already keeps focus visible without colour.
-- **Hover-only grip**: the `⠿` grip is always shown; hover lightens the topbar.
+- **Hover-only grip**: the `⣿` grip is always shown; hover lightens the topbar.
 - **Screenshots** in `docs/` of the new look.
 

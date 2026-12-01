@@ -67,13 +67,13 @@ function WithActions() {
   const [count, setCount] = useState(0);
   const actions = useMemo(
     () => [
-      { icon: "↺", label: "reset", onPress: () => setCount(0) },
-      { icon: "⏵", label: "add", onPress: () => setCount((n) => n + 1) },
+      { icon: "○", label: "reset", onPress: () => setCount(0) },
+      { icon: "▷", label: "add", onPress: () => setCount((n) => n + 1) },
     ],
     [],
   );
   useWidgetTopbar(`Actions · ${count}`, actions);
-  return <Muted content="Topbar icons: hover them, click ⏵ / ↺" />;
+  return <Muted content="Topbar icons: hover them, click ▷ / ○" />;
 }
 
 function Crash(): ReactNode {

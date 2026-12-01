@@ -8,6 +8,7 @@ import { useKeyboard } from "@opentui/react";
 import { FocusProvider } from "../context/focusContext";
 import { ModalHostProvider, useShellModal } from "../ui/modalHost";
 import { TOKENS } from "../ui/tokens";
+import { getWidget } from "../widgets/registry";
 import type { RawSettings } from "../widgets/types";
 import { columnsFor, type Columns } from "./grid/breakpoints";
 import { readingOrder, type Placement } from "./grid/engine";
@@ -16,7 +17,12 @@ import { newTab, useLayout } from "./layout/store";
 import type { LayoutFile, Tab } from "./layout/types";
 import { RenameTabDialog } from "./dialogs/RenameTabDialog";
 import { WidgetMenuDialog } from "./dialogs/WidgetMenuDialog";
-import { ArrangeProvider, useArrange } from "./arrange";
+import {
+  ArrangeModeProvider,
+  ArrangeProvider,
+  useArrange,
+  useArrangeMode,
+} from "./arrange";
 import { useFocus } from "../context/focusContext";
 import type { Direction } from "./grid/engine";
 import type { WidgetAction } from "../ui/WidgetContainer";
@@ -70,9 +76,13 @@ export function useGridGeometry(
  */
 export function Shell() {
   return (
-    <ModalHostProvider>
-      {(host, dialog) => <ShellFrame suspended={host.isOpen} dialog={dialog} />}
-    </ModalHostProvider>
+    <ArrangeModeProvider>
+      <ModalHostProvider>
+        {(host, dialog) => (
+          <ShellFrame suspended={host.isOpen} dialog={dialog} />
+        )}
+      </ModalHostProvider>
+    </ArrangeModeProvider>
   );
 }
 
@@ -152,18 +162,24 @@ const ARROWS: Record<string, Direction> = {
   right: "right",
 };
 
-/** Ctrl+arrows move the focused widget, Ctrl+Shift+arrows resize it. */
+/**
+ * In arrange mode, Ctrl+arrows move the focused widget and Ctrl+Shift+arrows
+ * resize it. Outside it the keys reach the widget (word jumps in an editor).
+ */
 function ArrangeKeys({ suspended }: { suspended: boolean }) {
-  const { activeWidgetId } = useFocus();
+  const { activeWidgetId, setActiveWidget } = useFocus();
   const { moveWidget, resizeWidget } = useArrange();
+  const { arranging } = useArrangeMode();
 
   useKeyboard((key) => {
     const direction = ARROWS[key.name];
-    if (suspended || !activeWidgetId || !direction || !key.ctrl || key.meta) {
-      return;
-    }
+    if (!arranging || suspended || !activeWidgetId) return;
+    if (!direction || !key.ctrl || key.meta) return;
     // Keep the arrow from reaching a focused editor.
     key.preventDefault();
+    // Until one is chosen, the focus is the first widget in reading order;
+    // pin it, so it stays on the widget that moves.
+    setActiveWidget(activeWidgetId);
     if (key.shift) resizeWidget(activeWidgetId, direction);
     else moveWidget(activeWidgetId, direction);
   });
@@ -171,11 +187,15 @@ function ArrangeKeys({ suspended }: { suspended: boolean }) {
   return null;
 }
 
-/** Alt+1..9 / Alt+[ / Alt+] (also Ctrl+PgUp / Ctrl+PgDn), Ctrl+T, Ctrl+N. */
+/**
+ * Alt+1..9 / Alt+[ / Alt+] (also Ctrl+PgUp / Ctrl+PgDn), Ctrl+T, Ctrl+N,
+ * Ctrl+L (arrange mode).
+ */
 function tabKey(
   key: KeyEvent,
-): "prev" | "next" | "new" | "widget" | number | null {
+): "prev" | "next" | "new" | "widget" | "arrange" | number | null {
   if (key.ctrl && !key.meta && key.name === "t") return "new";
+  if (key.ctrl && !key.meta && !key.shift && key.name === "l") return "arrange";
   if (key.ctrl && !key.meta && !key.shift && key.name === "n") return "widget";
   if (key.ctrl && key.name === "pageup") return "prev";
   if (key.ctrl && key.name === "pagedown") return "next";
@@ -197,6 +217,7 @@ function ShellTabBar({
   const modal = useShellModal();
   const { drag, setDropTab } = useDrag();
   const commands = useShellCommands();
+  const { arranging, setArranging } = useArrangeMode();
 
   const select = useCallback(
     (tabId: string) => dispatch({ type: "setActiveTab", tabId }),
@@ -228,6 +249,11 @@ function ShellTabBar({
 
   useKeyboard((key) => {
     if (suspended) return;
+    // Esc leaves arrange mode (while dragging it cancels the drag instead).
+    if (key.name === "escape" && arranging && !drag) {
+      setArranging(false);
+      return;
+    }
     const action = tabKey(key);
     if (action === null) return;
     key.preventDefault();
@@ -235,6 +261,7 @@ function ShellTabBar({
     const index = layout.tabs.findIndex((t) => t.id === activeTab.id);
     const count = layout.tabs.length;
     if (action === "new") add();
+    else if (action === "arrange") setArranging(!arranging);
     else if (action === "widget") commands.openPicker();
     else if (action === "prev") {
       select(layout.tabs[(index - 1 + count) % count]!.id);
@@ -250,6 +277,8 @@ function ShellTabBar({
       onRename={rename}
       onAdd={add}
       onAddWidget={commands.openPicker}
+      arranging={arranging}
+      onToggleArrange={() => setArranging(!arranging)}
       onClose={layout.tabs.length > 1 ? commands.closeTab : undefined}
       dropTarget={drag?.kind === "move" ? drag.dropTab : null}
       onHoverTab={setDropTab}
@@ -272,6 +301,7 @@ function TabView({
   const modal = useShellModal();
   const { drag } = useDrag();
   const commands = useShellCommands();
+  const { arranging } = useArrangeMode();
   const contentRef = useRef<BoxRenderable | null>(null);
   const scrollRef = useRef<ScrollBoxRenderable | null>(null);
   const dragHandlers = useGridDrag({ tab, geometry, contentRef, scrollRef });
@@ -292,33 +322,61 @@ function TabView({
     [tab.widgets],
   );
 
-  // Stable per widget, so the memoized slots do not re-render.
+  // Stable per widget, so the memoized slots do not re-render. Arrange mode:
+  // the layout menu and remove. Otherwise: the widget's own settings.
   const shellActions = useMemo(() => {
     const actions = new Map<string, WidgetAction[]>();
     for (const w of tab.widgets) {
-      actions.set(w.id, [
-        {
-          // Single-width, so it sits centred like the other icons (⚙ is
-          // drawn two cells wide in many terminals).
-          icon: "≡",
-          label: "menu",
-          onPress: () =>
-            modal.show(
-              <WidgetMenuDialog
-                widgetId={w.id}
-                onRemove={commands.removeWidget}
-              />,
-            ),
-        },
-        {
-          icon: "×",
-          label: "remove",
-          onPress: () => commands.removeWidget(w.id),
-        },
-      ]);
+      if (arranging) {
+        actions.set(w.id, [
+          {
+            icon: "◫",
+            label: "layout",
+            onPress: () =>
+              modal.show(
+                <WidgetMenuDialog
+                  widgetId={w.id}
+                  onRemove={commands.removeWidget}
+                />,
+              ),
+          },
+          {
+            icon: "×",
+            label: "remove",
+            onPress: () => commands.removeWidget(w.id),
+          },
+        ]);
+        continue;
+      }
+
+      const Settings = getWidget(w.type)?.Settings;
+      actions.set(
+        w.id,
+        Settings
+          ? [
+              {
+                // Single-width, so it sits centred like the other icons.
+                icon: "≡",
+                label: "settings",
+                onPress: () =>
+                  modal.show(
+                    <Settings
+                      instanceId={w.id}
+                      settings={w.settings}
+                      save={(next: RawSettings) => {
+                        onSettingsChange(w.id, next);
+                        modal.close();
+                      }}
+                      close={modal.close}
+                    />,
+                  ),
+              },
+            ]
+          : [],
+      );
     }
     return actions;
-  }, [tab.widgets, modal, commands]);
+  }, [tab.widgets, arranging, modal, commands, onSettingsChange]);
 
   // While a widget of this tab is dragged, draw the preview (live reflow).
   const dragging = drag?.tabId === tab.id ? drag : null;
@@ -351,7 +409,8 @@ function TabView({
         )
       }
       renderWidget={(widgetId, placement) => {
-        const handlers = dragHandlers(widgetId);
+        // Drag and resize only in arrange mode.
+        const handlers = arranging ? dragHandlers(widgetId) : NO_HANDLERS;
         return (
           <WidgetSlot
             key={widgetId}
@@ -360,6 +419,7 @@ function TabView({
             onCollapsedChange={onCollapsedChange}
             onSettingsChange={onSettingsChange}
             shellActions={shellActions.get(widgetId)}
+            arranging={arranging}
             dragging={dragging?.widgetId === widgetId}
             topbarHandlers={handlers.topbar}
             resizeHandlers={handlers.resize}
@@ -369,3 +429,5 @@ function TabView({
     />
   );
 }
+
+const NO_HANDLERS = { topbar: undefined, resize: undefined };

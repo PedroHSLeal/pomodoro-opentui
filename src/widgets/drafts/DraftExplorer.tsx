@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { BoxRenderable } from "@opentui/core";
 import { Button } from "../../ui/Button";
 import { SPACING, TOKENS } from "../../ui/tokens";
 
@@ -12,7 +13,17 @@ export type DraftExplorerProps = {
   onDelete: () => void;
 };
 
-/** List item (plan 02): hover = surface, selected = primary / onPrimary. */
+/** `name`, shortened with `…` to fit `room` cells. */
+function fit(name: string, room: number): string {
+  if (room <= 0 || name.length <= room) return name;
+  return room === 1 ? "…" : name.slice(0, room - 1) + "…";
+}
+
+/**
+ * List item (plan 02): hover = surface, selected = primary / onPrimary. The
+ * name is centred in the row, shortened with `…` when it does not fit (the
+ * open draft's full name is in the widget title).
+ */
 function FileItem({
   name,
   active,
@@ -23,6 +34,8 @@ function FileItem({
   onSelect: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  /** The row's own width (the list's scrollbar is not part of it). */
+  const [width, setWidth] = useState(0);
 
   const bg = active
     ? TOKENS.primary
@@ -32,16 +45,28 @@ function FileItem({
   const fg = active ? TOKENS.onPrimary : TOKENS.primary;
 
   return (
-    <text
+    <box
       id={name}
-      content={` ${name}`}
-      bg={bg}
-      fg={fg}
-      wrapMode="none"
+      height={1}
+      flexShrink={0}
+      flexDirection="row"
+      justifyContent="center"
+      backgroundColor={bg}
+      onSizeChange={function (this: BoxRenderable) {
+        setWidth(this.width);
+      }}
       onMouseDown={onSelect}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
-    />
+    >
+      <text
+        // One space each side, inside the highlight.
+        content={` ${fit(name, width - 2)} `}
+        fg={fg}
+        wrapMode="none"
+        selectable={false}
+      />
+    </box>
   );
 }
 
@@ -67,7 +92,16 @@ export function DraftExplorer({
       {files.length === 0 ? (
         <text fg={TOKENS.text.muted} content="No drafts yet" />
       ) : (
-        <scrollbox scrollX scrollY flexGrow={1}>
+        <scrollbox
+          scrollY
+          flexGrow={1}
+          scrollbarOptions={{
+            trackOptions: {
+              backgroundColor: TOKENS.scrollbar.track,
+              foregroundColor: TOKENS.scrollbar.thumb,
+            },
+          }}
+        >
           {files.map((name) => (
             <FileItem
               key={name}

@@ -23,6 +23,17 @@ export type WidgetProps<TSettings = RawSettings> = {
   setActions: (actions: WidgetAction[]) => void;
 };
 
+/** Props of a widget's settings dialog (the `≡` topbar action). */
+export type WidgetSettingsProps<TSettings = RawSettings> = {
+  instanceId: string;
+  /** The widget's current settings. */
+  settings: TSettings;
+  /** Saves the settings to layout.json (the widget gets them) and closes. */
+  save: (next: TSettings) => void;
+  /** Closes without saving. */
+  close: () => void;
+};
+
 export type WidgetDefinition<TSettings = any> = {
   /** Only 1 exists; anything else is shown as "not available". */
   apiVersion: 1;
@@ -50,4 +61,9 @@ export type WidgetDefinition<TSettings = any> = {
    */
   parseSettings?: (raw: RawSettings, path: string) => TSettings;
   Component: (props: WidgetProps<TSettings>) => ReactNode;
+  /**
+   * The widget's settings dialog, opened from `≡` in its topbar. Render a
+   * `<Modal>`. Without it the widget has no `≡`.
+   */
+  Settings?: (props: WidgetSettingsProps<TSettings>) => ReactNode;
 };

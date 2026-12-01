@@ -40,11 +40,16 @@ const WidgetSizeContext = createContext<WidgetSize | null>(null);
 const TopbarContext = createContext<Topbar | null>(null);
 const FocusedContext = createContext(false);
 
-/** Plan 02: at most 4 widget actions; the shell's `≡` and `×` come last. */
+/**
+ * Plan 02: at most 4 widget actions; the shell's come last (`≡` settings,
+ * or in arrange mode `◫` layout and `×` remove).
+ */
 const MAX_ACTIONS = 4;
-const GRIP = "⠿";
+// Glyphs chosen to sit centred in their cell in common terminal fonts
+// (plan 02, "Topbar actions").
+const GRIP = "⣿";
 const FOCUS_MARKER = "●";
-const RESIZE_CORNER = "◢";
+const RESIZE_CORNER = "▗";
 
 /** Dims the body of the widget being dragged (plan 02, "Dragging"). */
 const DRAG_DIM = RGBA.fromValues(0.12, 0.12, 0.13, 0.6);
@@ -66,8 +71,10 @@ type Props = {
   /** Collapsed to the topbar. Controlled when `onCollapsedChange` is given. */
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** Shell actions (`≡`, `×`), shown after the collapse toggle. */
+  /** Shell actions (`≡`, or `◫` `×`), shown after the collapse toggle. */
   shellActions?: WidgetAction[];
+  /** Arrange mode: the topbar is a drag handle and shows the grip. */
+  draggable?: boolean;
   /** This widget is being dragged: its body is dimmed. */
   dragging?: boolean;
   /** Drag handle: the whole topbar. */
@@ -91,6 +98,7 @@ export function WidgetContainer({
   collapsed: collapsedProp,
   onCollapsedChange,
   shellActions = NO_ACTIONS,
+  draggable = false,
   dragging = false,
   topbarHandlers,
   resizeHandlers,
@@ -181,6 +189,7 @@ export function WidgetContainer({
               ? `${title ?? defaultTitle} · error`
               : (title ?? defaultTitle),
             focused,
+            draggable,
             // paddingX on both sides; each action is " x " plus a 1-cell margin.
             width - 2 - allActions.length * 4,
           )}
@@ -252,9 +261,18 @@ export function WidgetContainer({
   );
 }
 
-/** `⠿ ● Title`, truncated with `…` so the actions never shrink. */
-function topbarLabel(title: string, focused: boolean, room: number): string {
-  const prefix = `${GRIP} ${focused ? `${FOCUS_MARKER} ` : ""}`;
+/**
+ * `⣿ ● Title` (the grip only when draggable), truncated with `…` so the
+ * actions never shrink.
+ */
+function topbarLabel(
+  title: string,
+  focused: boolean,
+  draggable: boolean,
+  room: number,
+): string {
+  const prefix =
+    (draggable ? `${GRIP} ` : "") + (focused ? `${FOCUS_MARKER} ` : "");
   const full = prefix + title;
   if (room <= 0 || full.length <= room) return full;
   if (room <= prefix.length + 1) return full.slice(0, room);

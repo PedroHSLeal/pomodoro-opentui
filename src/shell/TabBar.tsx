@@ -12,6 +12,10 @@ type Props = {
   onAdd: () => void;
   /** The `+ Widget` button. */
   onAddWidget?: () => void;
+  /** Arrange mode is on: the button reads `Done`. */
+  arranging?: boolean;
+  /** The `Arrange` / `Done` button. */
+  onToggleArrange?: () => void;
   /** `×` on the active tab; absent when it is the last tab. */
   onClose?: (tabId: string) => void;
   /** While a widget is dragged, the tab under the pointer (drop target). */
@@ -28,7 +32,7 @@ function tabLabel(tab: Tab, index: number): string {
 
 /**
  * One-row tab bar. Scrolls sideways (mouse wheel, or automatically to keep
- * the active tab visible) when the tabs do not fit; `‹` / `›` show that
+ * the active tab visible) when the tabs do not fit; `◂` / `▸` show that
  * more tabs are hidden.
  */
 export function TabBar({
@@ -38,6 +42,8 @@ export function TabBar({
   onRename,
   onAdd,
   onAddWidget,
+  arranging = false,
+  onToggleArrange,
   onClose,
   dropTarget,
   onHoverTab,
@@ -127,6 +133,15 @@ export function TabBar({
           <TabButton label=" + Widget " onPress={onAddWidget} />
         </box>
       )}
+      {onToggleArrange && (
+        <box marginLeft={1}>
+          <TabButton
+            label={arranging ? " Done " : " Arrange "}
+            active={arranging}
+            onPress={onToggleArrange}
+          />
+        </box>
+      )}
     </box>
   );
 }
@@ -204,15 +219,25 @@ function CloseIcon({ onPress }: { onPress: () => void }) {
   );
 }
 
-function TabButton({ label, onPress }: { label: string; onPress: () => void }) {
+/** `active`: drawn as a primary (white) button, e.g. `Done` while arranging. */
+function TabButton({
+  label,
+  active = false,
+  onPress,
+}: {
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
   const [hovered, setHovered] = useState(false);
   return (
     <text
       flexShrink={0}
       content={label}
-      fg={TOKENS.primary}
-      bg={TOKENS.container.body}
-      attributes={hovered ? TextAttributes.BOLD : TextAttributes.NONE}
+      fg={active ? TOKENS.onPrimary : TOKENS.primary}
+      bg={active ? TOKENS.primary : TOKENS.container.body}
+      attributes={hovered || active ? TextAttributes.BOLD : TextAttributes.NONE}
+      selectable={false}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
       onMouseDown={onPress}
@@ -227,7 +252,7 @@ function Edge({ side }: { side: "left" | "right" }) {
       top={0}
       {...(side === "left" ? { left: 0 } : { right: 0 })}
       zIndex={1}
-      content={side === "left" ? "‹" : "›"}
+      content={side === "left" ? "◂" : "▸"}
       fg={TOKENS.primary}
       bg={TOKENS.container.body}
     />

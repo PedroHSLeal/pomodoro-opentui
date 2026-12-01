@@ -1,3 +1,4 @@
+import path from "node:path";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DraftEditor,
@@ -18,6 +19,13 @@ import type { WidgetProps } from "../types";
 export type DraftsSettings = {
   /** Draft opened when the widget starts; updated when another one is opened. */
   file?: string;
+  /**
+   * Folder whose files the widget shows (absolute, or starting with `~`).
+   * Without it, the widget's own folder (widgets/drafts/<id>/).
+   */
+  folder?: string;
+  /** false hides the list of drafts next to the editor. */
+  showList?: boolean;
 };
 
 /**
@@ -35,7 +43,12 @@ type Props = WidgetProps<DraftsSettings>;
  */
 export function DraftsWidget(props: Props) {
   return (
-    <DraftsProvider widgetId={props.instanceId}>
+    // A new folder starts afresh: its file list and its draft.
+    <DraftsProvider
+      key={props.settings.folder ?? ""}
+      widgetId={props.instanceId}
+      folder={props.settings.folder}
+    >
       <DraftsWidgetBody {...props} />
     </DraftsProvider>
   );
@@ -72,6 +85,16 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
   useEffect(() => {
     if (settings.file) openFile(settings.file);
   }, []);
+
+  // Another draft chosen in the settings dialog.
+  useEffect(() => {
+    if (settings.file === activeFile) return;
+    if (settings.file) openFile(settings.file);
+    else {
+      setActiveFile(undefined);
+      setLoaded({ text: "" });
+    }
+  }, [settings.file]);
 
   const saveDraft = useDebounce(() => {
     if (activeFile && editorRef.current && !isSaving.current) {
@@ -116,7 +139,15 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
     );
   };
 
-  useWidgetTopbar(activeFile ? `Drafts · ${activeFile}` : "Drafts");
+  // A chosen folder is named in the title: `Drafts · notes/todo.md`.
+  const folderName = settings.folder ? `${path.basename(drafts.folder)}/` : "";
+  useWidgetTopbar(
+    activeFile
+      ? `Drafts · ${folderName}${activeFile}`
+      : settings.folder
+        ? `Drafts · ${folderName}`
+        : "Drafts",
+  );
 
   return (
     <box flexDirection="column" flexGrow={1}>
@@ -133,7 +164,11 @@ function DraftsWidgetBody({ settings, updateSettings, isFocused }: Props) {
             onEditorChange={saveDraft}
           />
         </box>
-        <box width="30%" flexShrink={0} visible={!noExplorer}>
+        <box
+          width="30%"
+          flexShrink={0}
+          visible={!noExplorer && settings.showList !== false}
+        >
           <DraftExplorer
             files={drafts.files}
             activeFile={activeFile}
