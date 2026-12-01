@@ -210,8 +210,9 @@ function TabButton({ label, onPress }: { label: string; onPress: () => void }) {
     <text
       flexShrink={0}
       content={label}
-      fg={hovered ? TOKENS.onPrimary : TOKENS.primary}
-      bg={hovered ? TOKENS.primary : TOKENS.container.body}
+      fg={TOKENS.primary}
+      bg={TOKENS.container.body}
+      attributes={hovered ? TextAttributes.BOLD : TextAttributes.NONE}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
       onMouseDown={onPress}

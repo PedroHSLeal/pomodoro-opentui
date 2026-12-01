@@ -13,7 +13,7 @@ import type { LayoutFile, Tab, WidgetInstance } from "./layout/types";
 import type { GridGeometry } from "./Shell";
 
 /**
- * The arrangement actions shared by the keyboard, the ⚙ menu and the mouse
+ * The arrangement actions shared by the keyboard, the ≡ menu and the mouse
  * (plan 01: "both paths call the same moveWidget / resizeWidget actions").
  * Each one edits the current breakpoint only, and saves a layout for it.
  */

@@ -104,7 +104,7 @@ Each column count keeps **its own arrangement**. Until you change the arrangemen
 ### Adding and removing widgets
 
 - **Add:** `+ Widget` in the tab bar or `Ctrl+N` opens the widget list (`↑`/`↓`, `Enter`). The new widget goes into the first free spot of the tab at every column count.
-- **Remove:** `×` in the widget's topbar (or Remove in its `⚙` menu), after a confirmation.
+- **Remove:** `×` in the widget's topbar (or Remove in its `≡` menu), after a confirmation.
 
 Removed widgets and the widgets of a closed tab are moved to `~/.config/weeggi/trash/<id>/`: the widget's files (e.g. a drafts widget's drafts) plus `.weeggi-widget.json` with its type, settings and tab. Nothing empties the trash; delete it by hand when you no longer need it. To bring a drafts widget back, add a new drafts widget and copy the files into its folder (`~/.config/weeggi/widgets/drafts/<new id>/`).
 
@@ -117,7 +117,7 @@ With the mouse:
 - **Move:** drag a widget by its topbar. Corner marks show where it will land and the other widgets make room as you go. Drop it on a tab label to move it to the bottom of that tab. Near the top or bottom edge the grid scrolls. `Esc` cancels.
 - **Resize:** drag the `◢` corner (bottom right, shown on hover and on the active widget).
 
-Without the mouse, use the keyboard (see [Keyboard](#keyboard)) or the `⚙` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `⚙` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
+Without the mouse, use the keyboard (see [Keyboard](#keyboard)) or the `≡` menu in the widget's topbar, which also works in terminals that do not pass `Ctrl+Shift+arrows` through. The `≡` menu can also move the widget to another tab (its state, e.g. a running countdown, starts over there).
 
 ### layout.json
 

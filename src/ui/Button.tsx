@@ -13,36 +13,24 @@ export type ButtonProps = {
   grow?: boolean;
 };
 
-type Colors = { fg: ColorInput; bg: ColorInput; bold?: boolean };
+type Colors = { fg: ColorInput; bg: ColorInput };
 
-/** Plan 02, "Components inside the container". */
-function colorsFor(
-  variant: ButtonVariant,
-  hovered: boolean,
-  pressed: boolean,
-  disabled: boolean,
-): Colors {
+/**
+ * Plan 02, "Components inside the container". The background never changes
+ * with the mouse: hovering only makes the label bold.
+ */
+function colorsFor(variant: ButtonVariant, disabled: boolean): Colors {
   if (disabled) {
     return { fg: TOKENS.text.disabled, bg: TOKENS.container.surface };
   }
 
   switch (variant) {
     case "primary":
-      if (pressed) {
-        return { fg: TOKENS.onPrimary, bg: TOKENS.primary, bold: true };
-      }
-      return {
-        fg: TOKENS.onPrimary,
-        bg: hovered ? TOKENS.text.muted : TOKENS.primary,
-      };
+      return { fg: TOKENS.onPrimary, bg: TOKENS.primary };
     case "secondary":
-      return hovered
-        ? { fg: TOKENS.onPrimary, bg: TOKENS.primary }
-        : { fg: TOKENS.primary, bg: TOKENS.container.surface };
+      return { fg: TOKENS.primary, bg: TOKENS.container.surface };
     case "danger":
-      return hovered
-        ? { fg: TOKENS.primary, bg: TOKENS.danger }
-        : { fg: TOKENS.danger, bg: TOKENS.container.surface };
+      return { fg: TOKENS.danger, bg: TOKENS.container.surface };
   }
 }
 
@@ -58,9 +46,9 @@ export function Button({
   grow = false,
 }: ButtonProps) {
   const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
 
-  const { fg, bg, bold } = colorsFor(variant, hovered, pressed, disabled);
+  const { fg, bg } = colorsFor(variant, disabled);
+  const bold = hovered && !disabled;
 
   return (
     <box
@@ -72,15 +60,10 @@ export function Button({
       backgroundColor={bg}
       onMouseDown={() => {
         if (disabled) return;
-        setPressed(true);
         onPress?.();
       }}
-      onMouseUp={() => setPressed(false)}
       onMouseOver={() => setHovered(true)}
-      onMouseOut={() => {
-        setHovered(false);
-        setPressed(false);
-      }}
+      onMouseOut={() => setHovered(false)}
     >
       <text
         fg={fg}

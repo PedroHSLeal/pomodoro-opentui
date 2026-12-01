@@ -18,7 +18,7 @@ no matter who wrote them:
 
 ```
  ┌─ topbar (blue, 1 row) ─────────────────────────────────────┐
- │ ⠿ Pomodoro · Focus 12:31                        ⏵  ⚙  ×   │
+ │ ⠿ Pomodoro · Focus 12:31                        ⏵  ≡  ×   │
  ├─ body (gray, padding 1×2) ─────────────────────────────────┤
  │                                                            │
  │   white text, white primary components                     │
@@ -44,11 +44,11 @@ to read. Proposed values (true-colour terminals):
 | Token | Hex | Use |
 |---|---|---|
 | `shell.background` | `#1E1F22` | Behind widgets, tab bar background |
-| `container.topbar` | `#2F6FDB` | Topbar of a widget |
-| `container.topbarFocused` | `#4A8BFF` | Topbar of the focused widget |
+| `container.topbar` | `#1F4E9E` | Topbar of a widget |
+| `container.topbarFocused` | `#2A64C6` | Topbar of the focused widget |
 | `container.topbarText` | `#FFFFFF` | Title and topbar icons |
-| `container.body` | `#3A3C42` | Widget body (the "gray") |
-| `container.surface` | `#2C2E33` | Inset areas inside a body: editor, lists, inputs |
+| `container.body` | `#2B2D31` | Widget body (the "gray") |
+| `container.surface` | `#222327` | Inset areas inside a body: editor, lists, inputs |
 | `primary` | `#FFFFFF` | Primary text, primary button background, focus/selection |
 | `onPrimary` | `#2C2E33` | Text on a white button/selection |
 | `text.muted` | `#B5B8BF` | Secondary text, hints, placeholders |
@@ -57,8 +57,8 @@ to read. Proposed values (true-colour terminals):
 | `success` | `#46A758` | Running / done states |
 | `dragIndicator` | `#FFFFFF` | Drop line during drag and drop |
 
-Contrast check (WCAG, should stay ≥ 4.5:1 for text): white on `#3A3C42` ≈ 11:1,
-white on `#2F6FDB` ≈ 4.8:1, `#B5B8BF` on `#3A3C42` ≈ 5.6:1. Re-check if values change.
+Contrast check (WCAG, should stay ≥ 4.5:1 for text): white on `#2B2D31` ≈ 13.8:1,
+white on `#1F4E9E` ≈ 8:1 (`#2A64C6` ≈ 5.6:1), `#B5B8BF` on `#2B2D31` ≈ 6.8:1. Re-check if values change.
 
 Accent colours (`danger`, `success`) are for **state only**, never decoration.
 White stays the one primary colour.
@@ -69,11 +69,11 @@ Store them in `src/ui/tokens.ts` replacing `src/color.ts`:
 export const TOKENS = {
   shell: { background: RGBA.fromHex("#1E1F22") },
   container: {
-    topbar: RGBA.fromHex("#2F6FDB"),
-    topbarFocused: RGBA.fromHex("#4A8BFF"),
+    topbar: RGBA.fromHex("#1F4E9E"),
+    topbarFocused: RGBA.fromHex("#2A64C6"),
     topbarText: RGBA.fromHex("#FFFFFF"),
-    body: RGBA.fromHex("#3A3C42"),
-    surface: RGBA.fromHex("#2C2E33"),
+    body: RGBA.fromHex("#2B2D31"),
+    surface: RGBA.fromHex("#222327"),
   },
   primary: RGBA.fromHex("#FFFFFF"),
   onPrimary: RGBA.fromHex("#2C2E33"),
@@ -104,9 +104,9 @@ The focus marker matters because colour alone is not enough on terminals with fe
 
 | Component | Default | Hover / focus | Pressed / active | Disabled |
 |---|---|---|---|---|
-| Primary button | bg `primary`, text `onPrimary` | bg `text.muted` | bg `primary`, text bold | bg `surface`, text `text.disabled` |
-| Secondary button | bg `surface`, text `primary` | bg `primary`, text `onPrimary` | — | text `text.disabled` |
-| Danger button | bg `surface`, text `danger` | bg `danger`, text `primary` | — | — |
+| Primary button | bg `primary`, text `onPrimary` | text bold | unchanged | bg `surface`, text `text.disabled` |
+| Secondary button | bg `surface`, text `primary` | text bold | unchanged | text `text.disabled` |
+| Danger button | bg `surface`, text `danger` | text bold | unchanged | — |
 | Text input / editor | bg `surface`, text `primary`, cursor `primary` | — | selection bg `primary`, text `onPrimary` | — |
 | List item (explorer) | text `primary` | bg `surface` | selected: bg `primary`, text `onPrimary` | — |
 | Big display (timer) | `primary` | — | — | paused: `text.muted` |
@@ -123,8 +123,8 @@ Mapping today's UI:
 
 ## Topbar actions
 
-- Icons are single-width characters, `container.topbarText`, hover = `onPrimary` on `primary`.
-- Order from right: `×` close (always last), `⚙` settings (also holds resize for terminals without `Ctrl+Shift+arrows`), `▾` collapse, then widget-specific actions.
+- Icons are single-width characters (so `≡`, not `⚙`, which many terminals draw two cells wide), `container.topbarText`; hover makes them bold. A button background never changes on hover or click.
+- Order from right: `×` close (always last), `≡` settings (also holds resize for terminals without `Ctrl+Shift+arrows`), `▾` collapse, then widget-specific actions.
 - Max 4 actions; extra actions go into a `⋯` menu.
 - Title truncates with `…` before actions shrink.
 
@@ -193,7 +193,7 @@ keeps focus visible.
 - Dragging (phase 6): the body is dimmed with a translucent overlay; the
   `◢` resize corner shows on hover and focus; the ghost outline is four
   corner marks.
-- Shell actions: `⚙` (widget menu: size, move, other tab, remove) and `×`
+- Shell actions: `≡` (widget menu: size, move, other tab, remove) and `×`
   (remove) are the last two topbar icons, after the collapse toggle.
 - Gallery: `bun run gallery` (`src/ui/gallery.tsx`), not the `playground`
   script, because `playground/` is git-ignored.

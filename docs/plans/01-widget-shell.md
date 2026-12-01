@@ -207,7 +207,7 @@ Keyboard (built first; both paths call the same `moveWidget` / `resizeWidget` ac
 | `Ctrl+arrows` | Move the focused widget one cell |
 | `Ctrl+Shift+arrows` | Resize the focused widget |
 
-Some terminals do not distinguish `Ctrl+Shift+arrows`, so resize is also available from the widget's `⚙` menu.
+Some terminals do not distinguish `Ctrl+Shift+arrows`, so resize is also available from the widget's `≡` menu.
 
 ## Keymap
 
@@ -324,7 +324,7 @@ Each phase is shippable and keeps the app working.
 ### Phase 5 — keyboard move/resize
 
 - `src/shell/arrange.tsx`: `moveWidget`, `resizeWidget`, `placeWidget`
-  (used by the keyboard, the ⚙ menu and, in phase 6, the mouse). They read
+  (used by the keyboard, the ≡ menu and, in phase 6, the mouse). They read
   the latest layout through a ref and save a layout for the current
   breakpoint only.
 - `Ctrl+←/→` shift one column; `Ctrl+↑/↓` swap with the nearest widget
@@ -332,7 +332,7 @@ Each phase is shippable and keeps the app working.
   `Ctrl+Shift+arrows` resize by one column / row within the minimum size.
   The shell calls `preventDefault`, so a focused editor does not also get
   the arrow.
-- `⚙` topbar action (`src/shell/dialogs/WidgetMenuDialog.tsx`): size and
+- `≡` topbar action (`src/shell/dialogs/WidgetMenuDialog.tsx`): size and
   move buttons, "To tab", and (phase 7) Remove. It shows the live size.
 - Moving a widget to another tab mounts it again there, so its in-memory
   state (a running countdown) starts over; settings and files are kept.
@@ -367,7 +367,7 @@ Each phase is shippable and keeps the app working.
   `listWidgets()`; types with `allowMultiple: false` already in the layout
   are left out. The options are computed once (a new array resets the
   select's highlight).
-- `×` is the last topbar action, after `⚙`; the active tab label shows `×`
+- `×` is the last topbar action, after `≡`; the active tab label shows `×`
   when there is more than one tab. `+ Widget` sits next to `+ Tab`.
 - Empty tabs show a hint.
 

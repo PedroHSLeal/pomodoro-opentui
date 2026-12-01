@@ -298,7 +298,9 @@ function TabView({
     for (const w of tab.widgets) {
       actions.set(w.id, [
         {
-          icon: "⚙",
+          // Single-width, so it sits centred like the other icons (⚙ is
+          // drawn two cells wide in many terminals).
+          icon: "≡",
           label: "menu",
           onPress: () =>
             modal.show(

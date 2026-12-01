@@ -8,7 +8,7 @@ import { findWidget, useArrange } from "../arrange";
 import { useLayout } from "../layout/store";
 
 /**
- * The ⚙ menu of a widget: resize and move without the mouse (for terminals
+ * The ≡ menu of a widget: resize and move without the mouse (for terminals
  * that do not send Ctrl+Shift+arrows), move to another tab, remove.
  * Reads live state, so the size shown follows every button press.
  */

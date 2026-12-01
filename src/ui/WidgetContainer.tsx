@@ -40,7 +40,7 @@ const WidgetSizeContext = createContext<WidgetSize | null>(null);
 const TopbarContext = createContext<Topbar | null>(null);
 const FocusedContext = createContext(false);
 
-/** Plan 02: at most 4 widget actions; the shell's `⚙` and `×` come last. */
+/** Plan 02: at most 4 widget actions; the shell's `≡` and `×` come last. */
 const MAX_ACTIONS = 4;
 const GRIP = "⠿";
 const FOCUS_MARKER = "●";
@@ -66,7 +66,7 @@ type Props = {
   /** Collapsed to the topbar. Controlled when `onCollapsedChange` is given. */
   collapsed?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
-  /** Shell actions (`⚙`, `×`), shown after the collapse toggle. */
+  /** Shell actions (`≡`, `×`), shown after the collapse toggle. */
   shellActions?: WidgetAction[];
   /** This widget is being dragged: its body is dimmed. */
   dragging?: boolean;
@@ -269,8 +269,10 @@ function TopbarAction({ action }: { action: WidgetAction }) {
       // Two spaces between icons (plan 02); the icon itself is padded.
       marginLeft={1}
       content={` ${action.icon} `}
-      fg={hovered ? TOKENS.onPrimary : TOKENS.container.topbarText}
-      bg={hovered ? TOKENS.primary : "transparent"}
+      fg={TOKENS.container.topbarText}
+      // The background stays the topbar's; hovering only makes it bold.
+      attributes={hovered ? TextAttributes.BOLD : TextAttributes.NONE}
+      selectable={false}
       onMouseOver={() => setHovered(true)}
       onMouseOut={() => setHovered(false)}
       onMouseDown={(e) => {

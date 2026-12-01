@@ -13,13 +13,13 @@ export const TOKENS = {
     background: RGBA.fromHex("#1E1F22"),
   },
   container: {
-    topbar: RGBA.fromHex("#2F6FDB"),
-    topbarFocused: RGBA.fromHex("#4A8BFF"),
+    topbar: RGBA.fromHex("#1F4E9E"),
+    topbarFocused: RGBA.fromHex("#2A64C6"),
     topbarText: RGBA.fromHex("#FFFFFF"),
     /** Widget body: the "gray". */
-    body: RGBA.fromHex("#3A3C42"),
+    body: RGBA.fromHex("#2B2D31"),
     /** Inset areas inside a body: editor, inputs. */
-    surface: RGBA.fromHex("#2C2E33"),
+    surface: RGBA.fromHex("#222327"),
   },
   primary: RGBA.fromHex("#FFFFFF"),
   onPrimary: RGBA.fromHex("#2C2E33"),
